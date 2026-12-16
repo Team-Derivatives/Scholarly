@@ -1,0 +1,29 @@
+services:
+  # 1. Backend Service
+  backend:
+    build: ./backend
+    container_name: scholarly_backend
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./backend/.env
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  # 2. Frontend Service
+  frontend:
+    build: ./frontend
+    container_name: scholarly_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - WATCHPACK_POLLING=true
+      - CHOKIDAR_USEPOLLING=true
+      - NEXT_PUBLIC_API_URL=http://localhost:5000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - backend
