@@ -1,0 +1,43 @@
+
+enum attendance_status {
+  PRESENT
+  ABSENT
+  LATE
+
+  @@map("attendance_status")
+}
+
+model AttendanceSession {
+  id          String   @id @default(uuid()) @db.Uuid
+  courseId    String   @db.Uuid
+  lessonId    String?  @db.Uuid
+  instructorId String  @db.Uuid
+  title       String?  @db.VarChar(255)
+  sessionDate DateTime
+  createdAt   DateTime @default(now())
+
+  course     Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson     Lesson?  @relation(fields: [lessonId], references: [id])
+  instructor User     @relation("AttendanceInstructor", fields: [instructorId], references: [id])
+  records    AttendanceRecord[]
+
+  @@index([courseId])
+  @@index([lessonId])
+  @@index([instructorId])
+  @@map("attendance_sessions")
+}
+
+model AttendanceRecord {
+  id                 String            @id @default(uuid()) @db.Uuid
+  attendanceSessionId String           @db.Uuid
+  studentId          String            @db.Uuid
+  status             attendance_status
+  markedAt           DateTime          @default(now())
+
+  attendanceSession AttendanceSession @relation(fields: [attendanceSessionId], references: [id], onDelete: Cascade)
+  student           User              @relation("StudentAttendance", fields: [studentId], references: [id])
+
+  @@unique([attendanceSessionId, studentId])
+  @@index([studentId])
+  @@map("attendance_records")
+}

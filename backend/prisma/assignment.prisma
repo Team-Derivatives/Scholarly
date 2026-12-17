@@ -1,0 +1,44 @@
+
+enum submission_status {
+  SUBMITTED
+  LATE
+  GRADED
+
+  @@map("submission_status")
+}
+
+model Assignment {
+  id          String   @id @default(uuid()) @db.Uuid
+  lessonId    String   @db.Uuid
+  title       String   @db.VarChar(255)
+  description String?  @db.Text
+  totalMarks  Decimal? @db.Decimal(8, 2)
+  deadline    DateTime?
+  createdAt   DateTime @default(now())
+
+  lesson      Lesson                 @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  submissions AssignmentSubmission[]
+
+  @@index([lessonId])
+  @@map("assignments")
+}
+
+model AssignmentSubmission {
+  id             String            @id @default(uuid()) @db.Uuid
+  assignmentId   String            @db.Uuid
+  studentId      String            @db.Uuid
+  submissionText String?           @db.Text
+  fileUrl        String?           @db.VarChar(500)
+  status         submission_status @default(SUBMITTED)
+  submittedAt    DateTime?         @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student    User       @relation("StudentSubmissions", fields: [studentId], references: [id])
+  grades     Grade[]
+  aiEvaluations AIEvaluation[]
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId])
+  @@map("assignment_submissions")
+}

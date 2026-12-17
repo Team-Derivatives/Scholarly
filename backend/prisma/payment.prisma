@@ -1,0 +1,81 @@
+
+enum order_status {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+
+  @@map("order_status")
+}
+
+enum payment_status {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+
+  @@map("payment_status")
+}
+
+model Order {
+  id             String       @id @default(uuid()) @db.Uuid
+  studentId      String       @db.Uuid
+  totalAmount    Decimal      @db.Decimal(10, 2)
+  status         order_status @default(PENDING)
+  idempotencyKey String?      @unique @db.VarChar(255)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  student   User        @relation("StudentOrders", fields: [studentId], references: [id])
+  items     OrderItem[]
+  payments  Payment[]
+
+  @@index([studentId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id       String  @id @default(uuid()) @db.Uuid
+  orderId  String  @db.Uuid
+  courseId String  @db.Uuid
+  price    Decimal @db.Decimal(10, 2)
+
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@index([orderId])
+  @@index([courseId])
+  @@map("order_items")
+}
+
+model Payment {
+  id            String         @id @default(uuid()) @db.Uuid
+  orderId       String         @db.Uuid
+  transactionId String?        @unique @db.VarChar(255)
+  gateway       String?        @db.VarChar(100)
+  amount        Decimal        @db.Decimal(10, 2)
+  status        payment_status @default(PENDING)
+  paidAt        DateTime?
+  createdAt     DateTime       @default(now())
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  refunds Refund[]
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model Refund {
+  id         String         @id @default(uuid()) @db.Uuid
+  paymentId  String         @db.Uuid
+  amount     Decimal        @db.Decimal(10, 2)
+  reason     String?        @db.Text
+  status     payment_status?
+  refundedAt DateTime?
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+  @@map("refunds")
+}

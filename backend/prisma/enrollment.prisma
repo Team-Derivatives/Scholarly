@@ -1,0 +1,42 @@
+
+enum enrollment_status {
+  PENDING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+
+  @@map("enrollment_status")
+}
+
+model Enrollment {
+  id          String            @id @default(uuid()) @db.Uuid
+  studentId   String            @db.Uuid
+  courseId    String            @db.Uuid
+  status      enrollment_status @default(PENDING)
+  enrolledAt  DateTime          @default(now())
+  completedAt DateTime?
+
+  student User   @relation(fields: [studentId], references: [id])
+  course  Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+  @@index([courseId])
+  @@map("enrollments")
+}
+
+model LessonProgress {
+  id                 String    @id @default(uuid()) @db.Uuid
+  studentId          String    @db.Uuid
+  lessonId           String    @db.Uuid
+  isCompleted        Boolean   @default(false)
+  progressPercentage Decimal  @default(0) @db.Decimal(5, 2)
+  lastWatchedAt      DateTime?
+  completedAt        DateTime?
+
+  student User   @relation(fields: [studentId], references: [id])
+  lesson  Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, lessonId])
+  @@index([lessonId])
+  @@map("lesson_progress")
+}

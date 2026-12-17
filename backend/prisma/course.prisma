@@ -1,0 +1,118 @@
+
+enum course_status {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+
+  @@map("course_status")
+}
+
+model Category {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(150)
+  description String?  @db.Text
+  createdAt   DateTime @default(now())
+
+  courses Course[]
+
+  @@map("categories")
+}
+
+model Course {
+  id          String        @id @default(uuid()) @db.Uuid
+  instructorId String       @db.Uuid
+  categoryId  String?       @db.Uuid
+  title       String        @db.VarChar(255)
+  slug        String        @unique @db.VarChar(255)
+  description String?       @db.Text
+  thumbnail   String?       @db.VarChar(500)
+  price       Decimal       @default(0) @db.Decimal(10, 2)
+  status      course_status @default(DRAFT)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  category          Category?          @relation(fields: [categoryId], references: [id])
+  instructor        User               @relation("CourseInstructor", fields: [instructorId], references: [id])
+  modules           Module[]
+  enrollments       Enrollment[]
+  attendanceSessions AttendanceSession[]
+  orderItems        OrderItem[]
+  certificates      Certificate[]
+  learningGaps      LearningGap[]
+  recommendations   Recommendation[]
+  chatSessions      ChatSession[]
+
+  @@index([instructorId])
+  @@index([categoryId])
+  @@map("courses")
+}
+
+model Module {
+  id          String   @id @default(uuid()) @db.Uuid
+  courseId    String   @db.Uuid
+  title       String   @db.VarChar(255)
+  description String?  @db.Text
+  orderIndex  Int
+  createdAt   DateTime @default(now())
+
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@index([courseId])
+  @@map("modules")
+}
+
+model Lesson {
+  id          String   @id @default(uuid()) @db.Uuid
+  moduleId    String   @db.Uuid
+  title       String   @db.VarChar(255)
+  content     String?  @db.Text
+  videoUrl    String?  @db.VarChar(500)
+  duration    Int?
+  orderIndex  Int
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  module             Module              @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  summaries          LessonSummary[]
+  lessonProgress     LessonProgress[]
+  attendanceSessions AttendanceSession[]
+  quizzes            Quiz[]
+  assignments        Assignment[]
+  aiGenerations      AIGeneration[]
+  learningGaps       LearningGap[]
+  recommendations    Recommendation[]
+
+  @@index([moduleId])
+  @@map("lessons")
+}
+
+model LessonSummary {
+  id          String   @id @default(uuid()) @db.Uuid
+  lessonId    String   @db.Uuid
+  summary     String   @db.Text
+  generatedBy String?  @db.VarChar(100)
+  createdAt   DateTime @default(now())
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId])
+  @@map("lesson_summaries")
+}
+
+model Certificate {
+  id               String   @id @default(uuid()) @db.Uuid
+  studentId        String   @db.Uuid
+  courseId         String   @db.Uuid
+  certificateUrl   String?  @db.VarChar(500)
+  verificationCode String?  @unique @db.VarChar(255)
+  issuedAt         DateTime @default(now())
+
+  student User   @relation("CertificateStudent", fields: [studentId], references: [id])
+  course  Course @relation(fields: [courseId], references: [id])
+
+  @@index([studentId])
+  @@index([courseId])
+  @@map("certificates")
+}
