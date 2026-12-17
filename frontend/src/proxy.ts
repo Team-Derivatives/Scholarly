@@ -1,0 +1,72 @@
+import { type NextRequest, NextResponse } from "next/server";
+import { AUTH_ROUTES } from "@/constants/roles";
+import {
+  decodeJwtPayload,
+  getRoleDashboardUrl,
+  resolvePostAuthUrl,
+} from "@/lib/authUtils";
+
+const ROLE_PREFIX_MAP: Array<{ prefix: string; role: string }> = [
+  { prefix: "/student", role: "STUDENT" },
+  { prefix: "/instructor", role: "INSTRUCTOR" },
+  { prefix: "/admin", role: "ADMIN" },
+];
+
+export function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const token = request.cookies.get("accessToken")?.value;
+  const decoded = decodeJwtPayload(token);
+
+  const isExpired = decoded?.exp ? decoded.exp * 1000 < Date.now() : false;
+  const validRole =
+    !isExpired && decoded?.role ? decoded.role.toUpperCase() : null;
+  const isAuthenticated = Boolean(validRole);
+
+  const isAuthPage = AUTH_ROUTES.some(
+    (page) => pathname === page || pathname.startsWith(`${page}/`),
+  );
+
+  // 1. Authenticated users visiting auth pages are redirected to their dashboard
+  if (isAuthPage && isAuthenticated && validRole) {
+    const redirectParam = request.nextUrl.searchParams.get("redirect");
+    const targetUrl = resolvePostAuthUrl({
+      userRole: validRole,
+      redirectUrl: redirectParam,
+    });
+    return NextResponse.redirect(new URL(targetUrl, request.url));
+  }
+
+  // 2. Role-based prefix protection
+  for (const { prefix, role } of ROLE_PREFIX_MAP) {
+    if (pathname.startsWith(prefix)) {
+      if (!isAuthenticated) {
+        const loginUrl = new URL("/login", request.url);
+        loginUrl.searchParams.set("redirect", `${pathname}${search}`);
+        return NextResponse.redirect(loginUrl);
+      }
+
+      if (validRole !== role) {
+        const properUrl = getRoleDashboardUrl(validRole);
+        return NextResponse.redirect(new URL(properUrl, request.url));
+      }
+    }
+  }
+
+  return NextResponse.next();
+}
+
+export const middleware = proxy;
+export default proxy;
+
+export const config = {
+  matcher: [
+    "/student/:path*",
+    "/instructor/:path*",
+    "/admin/:path*",
+    "/login",
+    "/register",
+    "/forgot-password",
+    "/reset-password",
+    "/account-verify",
+  ],
+};
