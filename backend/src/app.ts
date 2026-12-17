@@ -7,8 +7,8 @@ import httpStatus from "http-status";
 import config from "./app/config";
 // import { globalRateLimiter } from "./app/middlewares/rateLimiter";
 // import { getBkashIdToken } from "./app/lib/bkash";
-// import { globalErrorHandler } from "./app/middlewares/globalErrorHandler";
-// import { notFound } from "./app/middlewares/notFound";
+import { globalErrorHandler } from "./app/middlewares/globalErrorHandler";
+import { notFound } from "./app/middlewares/notFound";
 // import { requestContextMiddleware } from "./app/middlewares/requestContext";
 // import { AuthRoutes } from "./app/modules/auth/auth.route";
 
@@ -45,7 +45,7 @@ app.use(
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
-// app.use(cookieParser());
+app.use(cookieParser());
 
 // app.use(globalRateLimiter);
 
@@ -62,7 +62,7 @@ app.get("/", async (req: Request, res: Response) => {
 
 
 
-// app.use(globalErrorHandler);
-// app.use(notFound);
+app.use(globalErrorHandler);
+app.use(notFound);
 
 export default app;
