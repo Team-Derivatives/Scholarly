@@ -1,16 +1,19 @@
 {
   "compilerOptions": {
-    "module": "Node16",
-    "moduleResolution": "Node16",
-    "target": "ES2023",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "target": "esnext",
     "rootDir": "./",
     "outDir": "./dist",
+    "paths": {
+      "@/*": ["./*"]
+    },
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-        "types": ["node"]
+    "types": ["node"]
   },
-"include": ["src", "api", "generated", "prisma7.config.ts"],
+  "include": ["src", "api", "generated", "prisma7.config.ts"],
   "exclude": ["node_modules", "dist"]
 }
