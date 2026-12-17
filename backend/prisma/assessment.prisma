@@ -1,0 +1,117 @@
+
+enum question_type {
+  MCQ
+  TRUE_FALSE
+  SHORT_ANSWER
+  LONG_ANSWER
+
+  @@map("question_type")
+}
+
+model Quiz {
+  id           String   @id @default(uuid()) @db.Uuid
+  lessonId     String   @db.Uuid
+  title        String   @db.VarChar(255)
+  description  String?  @db.Text
+  totalMarks   Decimal? @db.Decimal(8, 2)
+  passingMarks Decimal? @db.Decimal(8, 2)
+  timeLimit    Int?
+  createdAt    DateTime @default(now())
+
+  lesson   Lesson        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  questions Question[]
+  attempts QuizAttempt[]
+
+  @@index([lessonId])
+  @@map("quizzes")
+}
+
+model Question {
+  id           String        @id @default(uuid()) @db.Uuid
+  quizId       String        @db.Uuid
+  questionText String        @db.Text
+  questionType question_type
+  marks        Decimal       @db.Decimal(8, 2)
+  orderIndex   Int?
+
+  quiz           Quiz             @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  options        QuestionOption[]
+  answers        QuizAnswer[]
+
+  @@index([quizId])
+  @@map("questions")
+}
+
+model QuestionOption {
+  id         String  @id @default(uuid()) @db.Uuid
+  questionId String  @db.Uuid
+  optionText String  @db.Text
+  isCorrect  Boolean @default(false)
+
+  question      Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedAnswers QuizAnswer[] @relation("SelectedOption")
+
+  @@index([questionId])
+  @@map("question_options")
+}
+
+model QuizAttempt {
+  id         String    @id @default(uuid()) @db.Uuid
+  quizId     String    @db.Uuid
+  studentId  String    @db.Uuid
+  score      Decimal?  @db.Decimal(8, 2)
+  startedAt  DateTime? @default(now())
+  submittedAt DateTime?
+  isGraded   Boolean   @default(false)
+
+  quiz          Quiz           @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  student       User           @relation("StudentQuizAttempts", fields: [studentId], references: [id])
+  answers       QuizAnswer[]
+  grades        Grade[]
+  aiEvaluations AIEvaluation[]
+
+  @@index([quizId])
+  @@index([studentId])
+  @@map("quiz_attempts")
+}
+
+model QuizAnswer {
+  id               String   @id @default(uuid()) @db.Uuid
+  attemptId        String   @db.Uuid
+  questionId       String   @db.Uuid
+  selectedOptionId String?  @db.Uuid
+  answerText       String?  @db.Text
+  marksAwarded     Decimal? @db.Decimal(8, 2)
+  isCorrect        Boolean?
+
+  attempt        QuizAttempt    @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question       Question       @relation(fields: [questionId], references: [id])
+  selectedOption QuestionOption? @relation("SelectedOption", fields: [selectedOptionId], references: [id])
+
+  @@index([attemptId])
+  @@index([questionId])
+  @@map("quiz_answers")
+}
+
+model Grade {
+  id           String   @id @default(uuid()) @db.Uuid
+  studentId    String   @db.Uuid
+  quizAttemptId String?  @db.Uuid
+  submissionId String?  @db.Uuid
+  marksObtained Decimal? @db.Decimal(8, 2)
+  feedback     String?  @db.Text
+  gradedBy     String?  @db.Uuid
+  isPublished  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  student       User              @relation("GradeStudent", fields: [studentId], references: [id])
+  grader        User?             @relation("GradeGrader", fields: [gradedBy], references: [id])
+  quizAttempt   QuizAttempt?      @relation(fields: [quizAttemptId], references: [id])
+  submission    AssignmentSubmission? @relation(fields: [submissionId], references: [id])
+
+  @@index([studentId])
+  @@index([quizAttemptId])
+  @@index([submissionId])
+  @@map("grades")
+}

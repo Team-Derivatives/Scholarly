@@ -1,0 +1,89 @@
+
+enum user_role {
+  ADMIN
+  INSTRUCTOR
+  STUDENT
+
+  @@map("user_role")
+}
+
+enum notification_type {
+  COURSE
+  ASSIGNMENT
+  GRADE
+  PAYMENT
+  SYSTEM
+  AI
+
+  @@map("notification_type")
+}
+
+model User {
+  id            String    @id @default(uuid()) @db.Uuid
+  name          String    @db.VarChar(150)
+  email         String    @unique @db.VarChar(255)
+  password      String?   @db.VarChar(255)
+  image         String?   @db.VarChar(500)
+  role          user_role @default(STUDENT)
+  isActive      Boolean   @default(true)
+  emailVerified Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Authentication
+  sessions Session[]
+  accounts Account[]
+
+  // User notifications
+  notifications Notification[]
+
+  // Course management
+ instructedCourses Course[]      @relation("CourseInstructor")
+certificates      Certificate[] @relation("CertificateStudent")
+
+  // Enrollment and learning
+  enrollments    Enrollment[]
+  lessonProgress LessonProgress[]
+
+  // Attendance
+  attendanceSessions AttendanceSession[] @relation("AttendanceInstructor")
+  attendanceRecords  AttendanceRecord[]  @relation("StudentAttendance")
+
+  // Assessment
+  quizAttempts QuizAttempt[] @relation("StudentQuizAttempts")
+  grades       Grade[]       @relation("GradeStudent")
+  gradedResults Grade[]      @relation("GradeGrader")
+
+  // Assignments
+  submissions AssignmentSubmission[] @relation("StudentSubmissions")
+
+  // Payments
+  orders Order[] @relation("StudentOrders")
+
+  // AI features
+  aiGenerations AIGeneration[]
+  aiEvaluations AIEvaluation[] @relation("AIEvaluationStudent")
+  reviewedEvaluations AIEvaluation[] @relation("AIEvaluationReviewer")
+  learningGaps LearningGap[] @relation("LearningGapStudent")
+  recommendations Recommendation[] @relation("RecommendationStudent")
+
+  // AI assistant
+  chatSessions ChatSession[] @relation("StudentChatSessions")
+
+  @@map("users")
+}
+
+model Notification {
+  id        String            @id @default(uuid()) @db.Uuid
+  userId    String            @db.Uuid
+  title     String            @db.VarChar(255)
+  message   String?           @db.Text
+  type      notification_type?
+  isRead    Boolean           @default(false)
+  createdAt DateTime          @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("notifications")
+}

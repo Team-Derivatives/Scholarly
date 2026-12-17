@@ -1,0 +1,126 @@
+
+enum ai_generation_type {
+  SUMMARY
+  QUIZ
+  QUESTION
+
+  @@map("ai_generation_type")
+}
+
+enum ai_evaluation_status {
+  PENDING
+  APPROVED
+  REJECTED
+  OVERRIDDEN
+
+  @@map("ai_evaluation_status")
+}
+
+model AIGeneration {
+  id              String             @id @default(uuid()) @db.Uuid
+  userId          String             @db.Uuid
+  lessonId        String?            @db.Uuid
+  type            ai_generation_type
+  prompt          String?            @db.Text
+  generatedContent String?           @db.Text
+  modelName       String?            @db.VarChar(100)
+  createdAt       DateTime           @default(now())
+
+  user   User    @relation(fields: [userId], references: [id])
+  lesson Lesson? @relation(fields: [lessonId], references: [id])
+
+  @@index([userId])
+  @@index([lessonId])
+  @@map("ai_generations")
+}
+
+model AIEvaluation {
+  id            String                @id @default(uuid()) @db.Uuid
+  studentId     String                @db.Uuid
+  attemptId     String?               @db.Uuid
+  submissionId  String?               @db.Uuid
+  suggestedScore Decimal?             @db.Decimal(8, 2)
+  feedback      String?               @db.Text
+  modelName     String?               @db.VarChar(100)
+  status        ai_evaluation_status  @default(PENDING)
+  reviewedBy    String?               @db.Uuid
+  reviewedAt    DateTime?
+  createdAt     DateTime              @default(now())
+
+  student    User                  @relation("AIEvaluationStudent", fields: [studentId], references: [id])
+  reviewer   User?                 @relation("AIEvaluationReviewer", fields: [reviewedBy], references: [id])
+  attempt    QuizAttempt?          @relation(fields: [attemptId], references: [id])
+  submission AssignmentSubmission? @relation(fields: [submissionId], references: [id])
+
+  @@index([studentId])
+  @@index([attemptId])
+  @@index([submissionId])
+  @@map("ai_evaluations")
+}
+
+model LearningGap {
+  id           String   @id @default(uuid()) @db.Uuid
+  studentId    String   @db.Uuid
+  courseId     String   @db.Uuid
+  lessonId     String?  @db.Uuid
+  topic        String?  @db.VarChar(255)
+  description  String?  @db.Text
+  masteryScore Decimal? @db.Decimal(5, 2)
+  detectedAt   DateTime @default(now())
+
+  student User    @relation("LearningGapStudent", fields: [studentId], references: [id])
+  course  Course  @relation(fields: [courseId], references: [id])
+  lesson  Lesson? @relation(fields: [lessonId], references: [id])
+
+  @@index([studentId])
+  @@index([courseId])
+  @@map("learning_gaps")
+}
+
+model Recommendation {
+  id          String   @id @default(uuid()) @db.Uuid
+  studentId   String   @db.Uuid
+  courseId    String?  @db.Uuid
+  lessonId    String?  @db.Uuid
+  title       String?  @db.VarChar(255)
+  reason      String?  @db.Text
+  isCompleted Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  student User    @relation("RecommendationStudent", fields: [studentId], references: [id])
+  course  Course? @relation(fields: [courseId], references: [id])
+  lesson  Lesson? @relation(fields: [lessonId], references: [id])
+
+  @@index([studentId])
+  @@index([courseId])
+  @@map("recommendations")
+}
+
+model ChatSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  studentId String   @db.Uuid
+  courseId  String?  @db.Uuid
+  title     String?  @db.VarChar(255)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student   User          @relation("StudentChatSessions", fields: [studentId], references: [id])
+  course    Course?       @relation(fields: [courseId], references: [id])
+  messages  ChatMessage[]
+
+  @@index([studentId])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id            String   @id @default(uuid()) @db.Uuid
+  chatSessionId String   @db.Uuid
+  sender        String   @db.VarChar(20)
+  message       String   @db.Text
+  createdAt     DateTime @default(now())
+
+  chatSession ChatSession @relation(fields: [chatSessionId], references: [id], onDelete: Cascade)
+
+  @@index([chatSessionId])
+  @@map("chat_messages")
+}
