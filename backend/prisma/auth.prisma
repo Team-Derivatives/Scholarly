@@ -20,6 +20,7 @@ model Account {
   userId                String   @db.Uuid
   accountId             String   @db.VarChar(255)
   providerId            String   @db.VarChar(100)
+  password              String?  @db.Text
   accessToken           String?  @db.Text
   refreshToken          String?  @db.Text
   accessTokenExpiresAt  DateTime?
@@ -30,7 +31,19 @@ model Account {
   updatedAt             DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
+  @@unique([providerId, accountId])
   @@index([userId])
   @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String   @db.VarChar(255)
+  value      String   @db.Text
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verifications")
 }
