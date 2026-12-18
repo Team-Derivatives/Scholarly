@@ -22,7 +22,6 @@ model User {
   id            String    @id @default(uuid()) @db.Uuid
   name          String    @db.VarChar(150)
   email         String    @unique @db.VarChar(255)
-  password      String?   @db.VarChar(255)
   image         String?   @db.VarChar(500)
   role          user_role @default(STUDENT)
   isActive      Boolean   @default(true)
@@ -33,6 +32,7 @@ model User {
   // Authentication
   sessions Session[]
   accounts Account[]
+  refreshTokens RefreshToken[]
 
   // User notifications
   notifications Notification[]
