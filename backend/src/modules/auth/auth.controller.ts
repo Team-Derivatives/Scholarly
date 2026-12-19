@@ -125,6 +125,16 @@ export const loginController = async (
       getRequestHeaders(req),
     );
 
+    const setCookies = result.headers?.getSetCookie?.();
+    if (setCookies && setCookies.length > 0) {
+      res.setHeader("Set-Cookie", setCookies);
+    } else {
+      const singleCookie = result.headers?.get("set-cookie");
+      if (singleCookie) {
+        res.setHeader("Set-Cookie", singleCookie);
+      }
+    }
+
     return res.status(200).json({
       success: true,
       message: "Login successful",
@@ -238,13 +248,15 @@ export const logoutController = async (
   res: Response,
 ) => {
   try {
-    const { refreshToken } = req.body;
+    const { refreshToken } = req.body ?? {};
 
     if (refreshToken && typeof refreshToken === "string") {
       await logout(getRequestHeaders(req), refreshToken);
     } else {
       await logout(getRequestHeaders(req));
     }
+
+    res.clearCookie("better-auth.session_token");
 
     return res.status(200).json({
       success: true,

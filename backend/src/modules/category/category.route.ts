@@ -1,5 +1,7 @@
 import { Router } from "express";
-import { validateRequest } from "../../middlewares/validateRequest.js";
+import { checkAuth } from "../../app/middlewares/checkAuth.js";
+import { validateRequest } from "../../app/middlewares/validateRequest.js";
+import { authorize } from "../../middlewares/role.middleware.js";
 import { CategoryController } from "./category.controller.js";
 import {
 	createCategorySchema,
@@ -13,22 +15,28 @@ router.get("/", CategoryController.listCategoriesController);
 router.get("/:categoryId", CategoryController.getCategoryByIdController);
 
 // ADMIN only
-// TODO: add authenticate + role guard ADMIN here once the guard exists
 router.post(
 	"/",
+	checkAuth(),
+	authorize("ADMIN"),
 	validateRequest(createCategorySchema),
 	CategoryController.createCategoryController,
 );
 
-// TODO: add authenticate + role guard ADMIN here once the guard exists
 router.patch(
 	"/:categoryId",
+	checkAuth(),
+	authorize("ADMIN"),
 	validateRequest(updateCategorySchema),
 	CategoryController.updateCategoryController,
 );
 
-// TODO: add authenticate + role guard ADMIN here once the guard exists
-router.delete("/:categoryId", CategoryController.deleteCategoryController);
+router.delete(
+	"/:categoryId",
+	checkAuth(),
+	authorize("ADMIN"),
+	CategoryController.deleteCategoryController,
+);
 
 export const CategoryRoutes = router;
 export default router;
