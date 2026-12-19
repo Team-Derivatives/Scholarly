@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import Logo from "@/asset/svg/Logo";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { getRoleDashboardUrl } from "@/lib/authUtils";
+import { clearClientAuthCookie, getRoleDashboardUrl } from "@/lib/authUtils";
 import { useAuth } from "@/providers/authProvider";
 import type { UserRole } from "@/types/auth.types";
 
@@ -32,6 +32,7 @@ export function RoleGuard({
     if (isLoading) return;
 
     if (!isAuthenticated || !user) {
+      clearClientAuthCookie();
       const search =
         typeof window !== "undefined" ? window.location.search : "";
       const target = encodeURIComponent(`${pathname}${search}`);

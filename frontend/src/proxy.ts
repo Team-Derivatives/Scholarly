@@ -6,6 +6,8 @@ import {
   resolvePostAuthUrl,
 } from "@/lib/authUtils";
 
+const VALID_ROLES = new Set(["STUDENT", "INSTRUCTOR", "ADMIN"]);
+
 const ROLE_PREFIX_MAP: Array<{ prefix: string; role: string }> = [
   { prefix: "/student", role: "STUDENT" },
   { prefix: "/instructor", role: "INSTRUCTOR" },
@@ -17,9 +19,15 @@ export function proxy(request: NextRequest) {
   const token = request.cookies.get("accessToken")?.value;
   const decoded = decodeJwtPayload(token);
 
-  const isExpired = decoded?.exp ? decoded.exp * 1000 < Date.now() : false;
+  // shortcut: proxy.ts decodes JWT without signature check (no shared secret in frontend); upgrade to backend HttpOnly session verification once backend auth is live.
+  const isExpired =
+    typeof decoded?.exp !== "number" || decoded.exp * 1000 <= Date.now();
+  const normalizedRole =
+    typeof decoded?.role === "string" ? decoded.role.toUpperCase() : null;
   const validRole =
-    !isExpired && decoded?.role ? decoded.role.toUpperCase() : null;
+    !isExpired && normalizedRole && VALID_ROLES.has(normalizedRole)
+      ? normalizedRole
+      : null;
   const isAuthenticated = Boolean(validRole);
 
   const isAuthPage = AUTH_ROUTES.some(
