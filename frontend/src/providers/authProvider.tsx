@@ -1,7 +1,9 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { createContext, type ReactNode, useContext } from "react";
 import { useGetME, useLogout } from "@/hooks/auth.hooks";
+import { getDevBypassUser, isDevAuthBypassEnabled } from "@/lib/authUtils";
 import type { User, UserRole } from "@/types/auth.types";
 
 interface AuthContextType {
@@ -18,13 +20,17 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { data, isLoading, isFetching, isError, refetch } = useGetME();
+  const pathname = usePathname();
+  const devBypass = isDevAuthBypassEnabled();
+  const { data, isLoading, isFetching, isError, refetch } = useGetME(!devBypass);
   const { mutate: logoutMutate, isPending: logoutPending } = useLogout();
 
-  const user = data?.data;
+  const user = devBypass
+    ? (data?.data ?? getDevBypassUser(pathname))
+    : data?.data;
   const role = user?.role;
   const isAuthenticated = Boolean(user);
-  const isAuthLoading = isLoading || (isFetching && !user);
+  const isAuthLoading = devBypass ? false : isLoading || (isFetching && !user);
 
   const logout = () => {
     logoutMutate();
@@ -37,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role,
         isAuthenticated,
         isLoading: isAuthLoading,
-        isError,
+        isError: devBypass ? false : isError,
         refetch,
         logout,
         logoutPending,

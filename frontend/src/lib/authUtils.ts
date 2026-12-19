@@ -1,5 +1,58 @@
 import { AUTH_ROUTES } from "@/constants/roles";
-import type { JWTPayload, UserRole } from "@/types/auth.types";
+import type { JWTPayload, User, UserRole } from "@/types/auth.types";
+
+/**
+ * shortcut: dev-only auth bypass for inspecting dashboard UI without logging in; guarded by NODE_ENV !== "production" so it is dead code in production builds.
+ */
+export function isDevAuthBypassEnabled(): boolean {
+  return (
+    process.env.NODE_ENV !== "production" &&
+    process.env.NEXT_PUBLIC_DEV_AUTH_BYPASS === "true"
+  );
+}
+
+/**
+ * shortcut: dev-only runtime mock data loader backed by gitignored public/dev-mocks/admin.json; guarded by NODE_ENV !== "production".
+ */
+export function isDevMockDataEnabled(): boolean {
+  return (
+    process.env.NODE_ENV !== "production" &&
+    process.env.NEXT_PUBLIC_DEV_MOCK_DATA === "true"
+  );
+}
+
+/**
+ * Returns a stub user whose role matches the active dashboard prefix (or
+ * NEXT_PUBLIC_DEV_AUTH_ROLE, defaulting to ADMIN).
+ */
+export function getDevBypassUser(pathname?: string | null): User {
+  let role: UserRole = "ADMIN";
+  if (pathname?.startsWith("/instructor")) {
+    role = "INSTRUCTOR";
+  } else if (pathname?.startsWith("/student")) {
+    role = "STUDENT";
+  } else if (pathname?.startsWith("/admin")) {
+    role = "ADMIN";
+  } else {
+    const envRole = process.env.NEXT_PUBLIC_DEV_AUTH_ROLE?.toUpperCase();
+    if (envRole === "INSTRUCTOR" || envRole === "STUDENT" || envRole === "ADMIN") {
+      role = envRole;
+    }
+  }
+
+  return {
+    id: `dev-bypass-${role.toLowerCase()}`,
+    name: role === "ADMIN" ? "Asif Shahriar Tauhid" : `Dev ${role[0] + role.slice(1).toLowerCase()}`,
+    email: role === "ADMIN" ? "admin@scholarly.edu" : `dev.${role.toLowerCase()}@scholarly.edu`,
+    role,
+    bio:
+      role === "ADMIN"
+        ? "Platform administrator overseeing instructor onboarding, AI grading policies, and cohort access across Scholarly."
+        : null,
+    emailVerified: true,
+    isActive: true,
+  };
+}
 
 /**
  * Safely decodes a base64url encoded JWT payload in browser or edge environments.
@@ -144,4 +197,56 @@ export function resolvePostAuthUrl(options: {
   }
 
   return cleanRedirect;
+}
+
+/**
+ * Evaluates password strength across length, mixed case, digits, and symbols.
+ */
+export function getPasswordStrength(password: string) {
+  if (!password) {
+    return {
+      score: 0,
+      barClass: "bg-border",
+      textClass: "text-muted-foreground",
+      label: "Use 8+ chars, a number & a symbol",
+    };
+  }
+
+  let score = 0;
+  if (password.length >= 8) score += 1;
+  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1;
+  if (/\d/.test(password)) score += 1;
+  if (/[^A-Za-z0-9]/.test(password)) score += 1;
+  if (score === 0) score = 1;
+
+  if (score === 1) {
+    return {
+      score,
+      barClass: "bg-destructive",
+      textClass: "text-destructive",
+      label: "Weak · Use at least 8 characters",
+    };
+  }
+  if (score === 2) {
+    return {
+      score,
+      barClass: "bg-amber-500",
+      textClass: "text-amber-600 dark:text-amber-400",
+      label: "Fair · Add a number or symbol",
+    };
+  }
+  if (score === 3) {
+    return {
+      score,
+      barClass: "bg-primary",
+      textClass: "text-primary",
+      label: "Good · Add a symbol for a strong password",
+    };
+  }
+  return {
+    score,
+    barClass: "bg-success",
+    textClass: "text-success",
+    label: "Strong · 8+ chars, number & symbol",
+  };
 }

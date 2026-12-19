@@ -28,8 +28,12 @@ export interface SessionRecord {
   id: string;
   ipAddress?: string | null;
   userAgent?: string | null;
+  location?: string | null;
+  isCurrent?: boolean;
+  current?: boolean;
   expiresAt?: string;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface SignUpPayload {
