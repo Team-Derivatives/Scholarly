@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ["image/webp", "image/avif"],
+    qualities: [75, 95],
     remotePatterns: [
       {
         protocol: "https",

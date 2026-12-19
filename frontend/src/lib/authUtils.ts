@@ -40,12 +40,15 @@ export function decodeJwtPayload(token?: string | null): JWTPayload | null {
  * Synchronizes accessToken to document.cookie on the frontend domain so
  * Next.js proxy.ts detects the session across cross-origin deployments.
  */
-export function syncClientAuthCookie(token?: string | null) {
+export function syncClientAuthCookie(
+  token?: string | null,
+  maxAgeSeconds = 86400,
+) {
   if (typeof document === "undefined" || !token) return;
   const isHttps =
     typeof window !== "undefined" && window.location.protocol === "https:";
   const secureFlag = isHttps ? "; Secure" : "";
-  document.cookie = `accessToken=${encodeURIComponent(token)}; path=/; max-age=86400; SameSite=Lax${secureFlag}`;
+  document.cookie = `accessToken=${encodeURIComponent(token)}; path=/; max-age=${maxAgeSeconds}; SameSite=Lax${secureFlag}`;
 }
 
 export function clearClientAuthCookie() {
