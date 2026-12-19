@@ -178,12 +178,22 @@ function LoginFormInner() {
                     >
                       Password
                     </FieldLabel>
-                    <Link
-                      href="/forgot-password"
-                      className="text-[12px] font-medium text-primary hover:underline"
-                    >
-                      Forgot password?
-                    </Link>
+                    <form.Subscribe selector={(state) => state.values.email}>
+                      {(emailValue) => {
+                        const trimmed = emailValue.trim();
+                        const href = trimmed
+                          ? `/forgot-password?email=${encodeURIComponent(trimmed)}`
+                          : "/forgot-password";
+                        return (
+                          <Link
+                            href={href}
+                            className="text-[12px] font-medium text-primary hover:underline"
+                          >
+                            Forgot password?
+                          </Link>
+                        );
+                      }}
+                    </form.Subscribe>
                   </div>
                   <div className="relative">
                     <Input

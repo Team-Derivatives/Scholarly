@@ -39,10 +39,11 @@ function getApiErrorMessage(error: unknown, fallback: string): string {
   );
 }
 
-export const useGetME = () => {
+export const useGetME = (enabled = true) => {
   return useQuery({
     queryKey: ["user"],
     queryFn: getMe,
+    enabled,
     retry: false,
     staleTime: 5 * 60 * 1000,
   });

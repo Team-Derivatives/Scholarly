@@ -19,7 +19,8 @@ export type AuthShowcasePreset =
   | "login"
   | "signup-student"
   | "signup-instructor"
-  | "otp";
+  | "otp"
+  | "reset-password";
 
 interface ShowcaseSlide {
   key: AuthShowcasePreset;
@@ -72,11 +73,27 @@ const SHOWCASE_SLIDES: ShowcaseSlide[] = [
     author: "Kamrul Hasan",
     role: "Director, Apex Tech Academy",
   },
+  {
+    key: "reset-password",
+    image: "/images/auth/reset-password-panel.png",
+    alt: "Scholarly notebook with a brass key, glowing cyan origami bird, and warm brass desk lamp",
+    pill: "BETTERAUTH · 15-MINUTE SINGLE-USE TOKEN",
+    quote:
+      "“When a student forgets their password minutes before a quiz, single-use reset tokens and instant Redis session revocation keep accounts safe without slowing anyone down.”",
+    author: "Rashedul Karim",
+    role: "Lead Platform Engineer, Scholarly Security",
+  },
 ];
 
 function presetFromPathname(pathname: string): AuthShowcasePreset {
   if (pathname.startsWith("/register")) return "signup-student";
   if (pathname.startsWith("/account-verify")) return "otp";
+  if (
+    pathname.startsWith("/forgot-password") ||
+    pathname.startsWith("/reset-password")
+  ) {
+    return "reset-password";
+  }
   return "login";
 }
 

@@ -3,6 +3,7 @@ import { AUTH_ROUTES } from "@/constants/roles";
 import {
   decodeJwtPayload,
   getRoleDashboardUrl,
+  isDevAuthBypassEnabled,
   resolvePostAuthUrl,
 } from "@/lib/authUtils";
 
@@ -15,6 +16,10 @@ const ROLE_PREFIX_MAP: Array<{ prefix: string; role: string }> = [
 ];
 
 export function proxy(request: NextRequest) {
+  if (isDevAuthBypassEnabled()) {
+    return NextResponse.next();
+  }
+
   const { pathname, search } = request.nextUrl;
   const token = request.cookies.get("accessToken")?.value;
   const decoded = decodeJwtPayload(token);
