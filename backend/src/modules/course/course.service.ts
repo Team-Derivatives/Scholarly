@@ -1,0 +1,411 @@
+import httpStatus from "http-status";
+import { z } from "zod";
+import { Prisma, type course_status } from "../../../generated/prisma/client.js";
+import { prisma } from "../../app/lib/prisma.js";
+import { AppError } from "../../app/utils/AppError.js";
+import type {
+	CreateCourseInput,
+	InstructorMyCoursesQueryInput,
+	ListCoursesQueryInput,
+	UpdateCourseInput,
+	UpdateCourseStatusInput,
+} from "./course.validation.js";
+
+export type CourseActor = {
+	id: string;
+	role: string;
+};
+
+const ALLOWED_STATUS_TRANSITIONS: Record<course_status, course_status[]> = {
+	DRAFT: ["PUBLISHED"],
+	PUBLISHED: ["ARCHIVED", "DRAFT"],
+	ARCHIVED: ["PUBLISHED"],
+};
+
+const generateBaseSlug = (title: string): string => {
+	const slug = title
+		.toLowerCase()
+		.trim()
+		.replace(/[^a-z0-9\s-]/g, "")
+		.replace(/\s+/g, "-")
+		.replace(/-+/g, "-")
+		.replace(/^-|-$/g, "");
+
+	return slug || "course";
+};
+
+const findNextAvailableSlug = async (
+	baseSlug: string,
+	startSuffix = 1,
+): Promise<string> => {
+	const existing = await prisma.course.findMany({
+		where: {
+			slug: { startsWith: baseSlug },
+		},
+		select: { slug: true },
+	});
+
+	const taken = new Set(existing.map((c) => c.slug));
+
+	if (startSuffix <= 1 && !taken.has(baseSlug)) {
+		return baseSlug;
+	}
+
+	let suffix = Math.max(2, startSuffix);
+	while (taken.has(`${baseSlug}-${suffix}`)) {
+		suffix += 1;
+	}
+	return `${baseSlug}-${suffix}`;
+};
+
+export const verifyCourseOwnership = async (
+	courseId: string,
+	user: CourseActor,
+) => {
+	const course = await prisma.course.findUnique({
+		where: { id: courseId },
+		select: {
+			id: true,
+			instructorId: true,
+			status: true,
+		},
+	});
+
+	if (!course) {
+		throw new AppError(httpStatus.NOT_FOUND, "Course not found");
+	}
+
+	if (user.role !== "ADMIN" && course.instructorId !== user.id) {
+		throw new AppError(
+			httpStatus.FORBIDDEN,
+			"You do not have permission to modify this course",
+		);
+	}
+
+	return course;
+};
+
+const listPublicCourses = async (query: ListCoursesQueryInput) => {
+	const { categoryId, minPrice, maxPrice, search, page, limit } = query;
+
+	const where = {
+		status: "PUBLISHED" as const,
+		...(categoryId && { categoryId }),
+		...((minPrice !== undefined || maxPrice !== undefined) && {
+			price: {
+				...(minPrice !== undefined && { gte: minPrice }),
+				...(maxPrice !== undefined && { lte: maxPrice }),
+			},
+		}),
+		...(search && {
+			OR: [
+				{ title: { contains: search, mode: "insensitive" as const } },
+				{ description: { contains: search, mode: "insensitive" as const } },
+			],
+		}),
+	};
+
+	const skip = (page - 1) * limit;
+
+	const [courses, total] = await Promise.all([
+		prisma.course.findMany({
+			where,
+			orderBy: { createdAt: "desc" },
+			skip,
+			take: limit,
+			include: {
+				category: {
+					select: { id: true, name: true },
+				},
+				instructor: {
+					select: { id: true, name: true },
+				},
+			},
+		}),
+		prisma.course.count({ where }),
+	]);
+
+	return {
+		data: courses,
+		meta: {
+			page,
+			limit,
+			total,
+			totalPages: Math.ceil(total / limit),
+		},
+	};
+};
+
+const listInstructorCourses = async (
+	instructorId: string,
+	query: InstructorMyCoursesQueryInput,
+) => {
+	const { status, page, limit } = query;
+
+	const where = {
+		instructorId,
+		...(status && { status }),
+	};
+
+	const skip = (page - 1) * limit;
+
+	const [courses, total] = await Promise.all([
+		prisma.course.findMany({
+			where,
+			orderBy: { createdAt: "desc" },
+			skip,
+			take: limit,
+			include: {
+				category: {
+					select: { id: true, name: true },
+				},
+			},
+		}),
+		prisma.course.count({ where }),
+	]);
+
+	return {
+		data: courses,
+		meta: {
+			page,
+			limit,
+			total,
+			totalPages: Math.ceil(total / limit),
+		},
+	};
+};
+
+const getCourseBySlugOrId = async (slugOrId: string) => {
+	const isUuid = z.uuid().safeParse(slugOrId).success;
+
+	const course = await prisma.course.findFirst({
+		where: {
+			...(isUuid ? { id: slugOrId } : { slug: slugOrId }),
+			status: "PUBLISHED",
+		},
+		include: {
+			category: {
+				select: { id: true, name: true },
+			},
+			instructor: {
+				select: { id: true, name: true, image: true },
+			},
+			modules: {
+				orderBy: { orderIndex: "asc" },
+				select: {
+					id: true,
+					title: true,
+					description: true,
+					orderIndex: true,
+					lessons: {
+						where: { isPublished: true },
+						orderBy: { orderIndex: "asc" },
+						select: {
+							id: true,
+							title: true,
+							duration: true,
+							orderIndex: true,
+						},
+					},
+				},
+			},
+		},
+	});
+
+	if (!course) {
+		throw new AppError(httpStatus.NOT_FOUND, "Course not found");
+	}
+
+	return course;
+};
+
+const createCourse = async (
+	instructorId: string,
+	payload: CreateCourseInput,
+) => {
+	if (payload.categoryId) {
+		const category = await prisma.category.findUnique({
+			where: { id: payload.categoryId },
+			select: { id: true },
+		});
+
+		if (!category) {
+			throw new AppError(httpStatus.NOT_FOUND, "Category not found");
+		}
+	}
+
+	const baseSlug = generateBaseSlug(payload.title);
+	const maxRetries = 5;
+
+	for (let attempt = 1; attempt <= maxRetries; attempt += 1) {
+		const slug = await findNextAvailableSlug(baseSlug, attempt);
+
+		try {
+			return await prisma.course.create({
+				data: {
+					instructorId,
+					title: payload.title,
+					slug,
+					price: new Prisma.Decimal(payload.price),
+					status: "DRAFT",
+					...(payload.categoryId !== undefined && {
+						categoryId: payload.categoryId,
+					}),
+					...(payload.description !== undefined && {
+						description: payload.description,
+					}),
+					...(payload.thumbnail !== undefined && {
+						thumbnail: payload.thumbnail,
+					}),
+				},
+				include: {
+					category: {
+						select: { id: true, name: true },
+					},
+					instructor: {
+						select: { id: true, name: true },
+					},
+				},
+			});
+		} catch (error) {
+			if (
+				error instanceof Prisma.PrismaClientKnownRequestError &&
+				error.code === "P2002" &&
+				attempt < maxRetries
+			) {
+				continue;
+			}
+			throw error;
+		}
+	}
+
+	throw new AppError(
+		httpStatus.CONFLICT,
+		"Could not generate a unique slug for this course",
+	);
+};
+
+const updateCourse = async (
+	courseId: string,
+	user: CourseActor,
+	payload: UpdateCourseInput,
+) => {
+	await verifyCourseOwnership(courseId, user);
+
+	if (payload.categoryId) {
+		const category = await prisma.category.findUnique({
+			where: { id: payload.categoryId },
+			select: { id: true },
+		});
+
+		if (!category) {
+			throw new AppError(httpStatus.NOT_FOUND, "Category not found");
+		}
+	}
+
+	return prisma.course.update({
+		where: { id: courseId },
+		data: {
+			...(payload.title !== undefined && { title: payload.title }),
+			...(payload.categoryId !== undefined && {
+				categoryId: payload.categoryId,
+			}),
+			...(payload.description !== undefined && {
+				description: payload.description,
+			}),
+			...(payload.thumbnail !== undefined && {
+				thumbnail: payload.thumbnail,
+			}),
+			...(payload.price !== undefined && {
+				price: new Prisma.Decimal(payload.price),
+			}),
+		},
+		include: {
+			category: {
+				select: { id: true, name: true },
+			},
+			instructor: {
+				select: { id: true, name: true },
+			},
+		},
+	});
+};
+
+const updateCourseStatus = async (
+	courseId: string,
+	user: CourseActor,
+	payload: UpdateCourseStatusInput,
+) => {
+	const course = await verifyCourseOwnership(courseId, user);
+	const allowedNext = ALLOWED_STATUS_TRANSITIONS[course.status];
+
+	if (!allowedNext.includes(payload.status)) {
+		throw new AppError(
+			httpStatus.BAD_REQUEST,
+			`Cannot transition course status from ${course.status} to ${payload.status}`,
+		);
+	}
+
+	if (payload.status === "PUBLISHED") {
+		const publishedLesson = await prisma.lesson.findFirst({
+			where: {
+				isPublished: true,
+				module: { courseId },
+			},
+			select: { id: true },
+		});
+
+		if (!publishedLesson) {
+			throw new AppError(
+				httpStatus.BAD_REQUEST,
+				"Cannot publish a course without at least one module containing a published lesson",
+			);
+		}
+	}
+
+	return prisma.course.update({
+		where: { id: courseId },
+		data: { status: payload.status },
+	});
+};
+
+const deleteCourse = async (courseId: string, user: CourseActor) => {
+	const course = await verifyCourseOwnership(courseId, user);
+
+	const enrollmentCount = await prisma.enrollment.count({
+		where: { courseId },
+	});
+
+	if (course.status === "DRAFT" && enrollmentCount === 0) {
+		const deleted = await prisma.course.delete({
+			where: { id: courseId },
+		});
+
+		return {
+			action: "deleted" as const,
+			message: "Draft course deleted permanently",
+			course: deleted,
+		};
+	}
+
+	const archived = await prisma.course.update({
+		where: { id: courseId },
+		data: { status: "ARCHIVED" },
+	});
+
+	return {
+		action: "archived" as const,
+		message: "Course archived successfully",
+		course: archived,
+	};
+};
+
+export const CourseService = {
+	listPublicCourses,
+	listInstructorCourses,
+	getCourseBySlugOrId,
+	createCourse,
+	updateCourse,
+	updateCourseStatus,
+	deleteCourse,
+};
