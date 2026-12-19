@@ -1,6 +1,7 @@
 "use client";
 
-import { BookOpen, Trash2 } from "lucide-react";
+import { BookOpen, Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { AdminErrorState } from "@/components/admin/AdminStateViews";
 import {
   AlertDialog,
@@ -13,6 +14,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -28,43 +31,139 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import {
   getAdminApiError,
   useCourseDetails,
   useDeleteCourse,
+  useUpdateCourse,
   useUpdateCourseStatus,
 } from "@/hooks/admin.hooks";
 import { formatCurrency, formatRelativeTime } from "@/lib/adminUtils";
-import type { CourseStatus } from "@/types/admin.types";
-import { useState } from "react";
+import type { Category, CourseStatus } from "@/types/admin.types";
+import { courseFormSchema } from "@/validation/admin.validation";
+
+const ALLOWED_STATUS_TRANSITIONS: Record<CourseStatus, CourseStatus[]> = {
+  DRAFT: ["PUBLISHED"],
+  PUBLISHED: ["ARCHIVED", "DRAFT"],
+  ARCHIVED: ["PUBLISHED"],
+};
 
 interface CoursePreviewSheetProps {
   courseId: string | null;
+  categories: Category[];
   onOpenChange: (open: boolean) => void;
 }
 
 export function CoursePreviewSheet({
   courseId,
+  categories,
   onOpenChange,
 }: CoursePreviewSheetProps) {
   const query = useCourseDetails(courseId);
+  const updateMutation = useUpdateCourse();
   const statusMutation = useUpdateCourseStatus();
   const deleteMutation = useDeleteCourse();
+
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [price, setPrice] = useState("0");
+  const [thumbnail, setThumbnail] = useState("");
+  const [description, setDescription] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const course = query.data?.data;
 
+  const startEditing = () => {
+    if (!course) return;
+    setTitle(course.title);
+    setCategoryId(course.categoryId ?? "");
+    setPrice(String(Number(course.price ?? 0)));
+    setThumbnail(course.thumbnail ?? "");
+    setDescription(course.description ?? "");
+    setErrors({});
+    setEditing(true);
+  };
+
+  const handleSaveEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!course) return;
+
+    const parsed = courseFormSchema.safeParse({
+      title,
+      categoryId: categoryId || undefined,
+      price,
+      thumbnail: thumbnail || undefined,
+      description: description || undefined,
+    });
+
+    if (!parsed.success) {
+      const nextErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? "form");
+        if (!nextErrors[key]) nextErrors[key] = issue.message;
+      }
+      setErrors(nextErrors);
+      return;
+    }
+
+    setErrors({});
+    updateMutation.mutate(
+      {
+        courseId: course.id,
+        payload: {
+          title: parsed.data.title,
+          categoryId: parsed.data.categoryId || null,
+          description: parsed.data.description || null,
+          thumbnail: parsed.data.thumbnail || null,
+          price: parsed.data.price,
+        },
+      },
+      {
+        onSuccess: () => setEditing(false),
+      },
+    );
+  };
+
+  const allowedTargets = course
+    ? [course.status, ...ALLOWED_STATUS_TRANSITIONS[course.status]]
+    : (["PUBLISHED", "DRAFT", "ARCHIVED"] as CourseStatus[]);
+
   return (
     <>
-      <Sheet open={Boolean(courseId)} onOpenChange={onOpenChange}>
-        <SheetContent side="right" className="w-full sm:max-w-[460px] p-0 gap-0">
+      <Sheet
+        open={Boolean(courseId)}
+        onOpenChange={(open) => {
+          if (!open) setEditing(false);
+          onOpenChange(open);
+        }}
+      >
+        <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-[460px]">
           <SheetHeader className="border-b border-border px-5 py-4">
-            <div className="flex items-center gap-2">
-              <BookOpen className="size-4 text-primary" />
-              <SheetTitle>Course preview &amp; moderation</SheetTitle>
+            <div className="flex items-center justify-between gap-2 pr-8">
+              <div className="flex items-center gap-2">
+                <BookOpen className="size-4 text-primary" />
+                <SheetTitle>Course preview &amp; moderation</SheetTitle>
+              </div>
+              {course && !editing ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={startEditing}
+                  className="h-7 rounded-[7px] px-2.5 text-[11.5px]"
+                >
+                  <Pencil className="size-3" />
+                  <span>Edit</span>
+                </Button>
+              ) : null}
             </div>
             <SheetDescription className="font-mono text-[11px]">
-              GET /courses/{courseId ? courseId.slice(0, 8) : ""}
+              {editing
+                ? `PATCH /courses/${courseId ? courseId.slice(0, 8) : ""}`
+                : `GET /courses/${courseId ? courseId.slice(0, 8) : ""}`}
             </SheetDescription>
           </SheetHeader>
 
@@ -85,6 +184,110 @@ export function CoursePreviewSheet({
                 endpoint="GET /api/v1/courses/:slugOrId"
                 onRetry={() => query.refetch()}
               />
+            ) : course && editing ? (
+              <form onSubmit={handleSaveEdit} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-course-title">Course title</Label>
+                  <Input
+                    id="edit-course-title"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                  />
+                  {errors.title ? (
+                    <p className="text-[12px] text-destructive">{errors.title}</p>
+                  ) : null}
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-course-cat">Category</Label>
+                    <Select
+                      value={categoryId || "NONE"}
+                      onValueChange={(value) => {
+                        if (value !== null) {
+                          setCategoryId(value === "NONE" ? "" : value);
+                        }
+                      }}
+                    >
+                      <SelectTrigger id="edit-course-cat" className="h-9 w-full">
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="NONE">Uncategorized</SelectItem>
+                        {categories.map((cat) => (
+                          <SelectItem key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-course-price">Price (USD)</Label>
+                    <Input
+                      id="edit-course-price"
+                      type="number"
+                      min={0}
+                      max={99999999.99}
+                      step="0.01"
+                      value={price}
+                      onChange={(e) => setPrice(e.target.value)}
+                    />
+                    {errors.price ? (
+                      <p className="text-[12px] text-destructive">
+                        {errors.price}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-course-thumb">
+                    Thumbnail URL (optional)
+                  </Label>
+                  <Input
+                    id="edit-course-thumb"
+                    type="url"
+                    placeholder="https://res.cloudinary.com/..."
+                    value={thumbnail}
+                    onChange={(e) => setThumbnail(e.target.value)}
+                  />
+                  {errors.thumbnail ? (
+                    <p className="text-[12px] text-destructive">
+                      {errors.thumbnail}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-course-desc">Description</Label>
+                  <Textarea
+                    id="edit-course-desc"
+                    rows={4}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditing(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={updateMutation.isPending}
+                  >
+                    {updateMutation.isPending ? "Saving..." : "Save Changes"}
+                  </Button>
+                </div>
+              </form>
             ) : course ? (
               <div className="space-y-5">
                 {course.thumbnail ? (
@@ -154,9 +357,10 @@ export function CoursePreviewSheet({
                       value={course.status}
                       onValueChange={(value) => {
                         if (
-                          value === "DRAFT" ||
-                          value === "PUBLISHED" ||
-                          value === "ARCHIVED"
+                          (value === "DRAFT" ||
+                            value === "PUBLISHED" ||
+                            value === "ARCHIVED") &&
+                          value !== course.status
                         ) {
                           statusMutation.mutate({
                             courseId: course.id,
@@ -169,9 +373,11 @@ export function CoursePreviewSheet({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="PUBLISHED">Published</SelectItem>
-                        <SelectItem value="DRAFT">Draft</SelectItem>
-                        <SelectItem value="ARCHIVED">Archived</SelectItem>
+                        {allowedTargets.map((st) => (
+                          <SelectItem key={st} value={st}>
+                            {st[0] + st.slice(1).toLowerCase()}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -203,7 +409,7 @@ export function CoursePreviewSheet({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="w-full text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                    className="w-full border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
                     onClick={() => setConfirmDeleteOpen(true)}
                   >
                     <Trash2 className="size-3.5" />
@@ -221,8 +427,8 @@ export function CoursePreviewSheet({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete or archive course?</AlertDialogTitle>
             <AlertDialogDescription>
-              Draft courses are permanently removed. Courses with active
-              enrollments are safely archived per the API spec.
+              Draft courses with no enrollments are permanently removed. All
+              other courses are archived per PR #14 rules.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

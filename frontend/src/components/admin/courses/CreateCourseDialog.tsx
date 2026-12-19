@@ -157,6 +157,7 @@ export function CreateCourseDialog({
                 id="course-price"
                 type="number"
                 min={0}
+                max={99999999.99}
                 step="0.01"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}

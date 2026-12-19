@@ -1,7 +1,5 @@
 import type {
   AdminAnalyticsData,
-  AdminCourseDetail,
-  AdminCoursesQueryParams,
   AdminOrder,
   AdminOrdersQueryParams,
   AdminRefund,
@@ -10,16 +8,9 @@ import type {
   AdminUsersQueryParams,
   AiEvaluation,
   AiEvaluationStatus,
-  Category,
-  CategoryQueryParams,
-  CreateCategoryPayload,
-  CreateCoursePayload,
   CreateRefundPayload,
   InviteUserPayload,
   ReviewAiEvaluationPayload,
-  UpdateCategoryPayload,
-  UpdateCoursePayload,
-  UpdateCourseStatusPayload,
   UpdateMyProfilePayload,
   UpdateUserRolePayload,
   UpdateUserStatusPayload,
@@ -31,8 +22,6 @@ import { getDevBypassUser, isDevMockDataEnabled } from "./authUtils";
 interface MockDataset {
   analytics: AdminAnalyticsData;
   users: AdminUserDetail[];
-  categories: Category[];
-  courses: AdminCourseDetail[];
   orders: AdminOrder[];
   refunds: AdminRefund[];
   sessions: SessionRecord[];
@@ -174,126 +163,6 @@ export async function mockInviteUser(payload: InviteUserPayload) {
   };
   db.users.unshift(created);
   return ok(created, "User invited (mock)");
-}
-
-export async function mockGetCategories(params?: CategoryQueryParams) {
-  const db = await loadStore();
-  if (!db) return null;
-  const q = params?.search?.trim().toLowerCase() ?? "";
-  const list = q
-    ? db.categories.filter((c) => c.name.toLowerCase().includes(q))
-    : db.categories;
-  return ok(list, "Categories retrieved (mock)");
-}
-
-export async function mockCreateCategory(payload: CreateCategoryPayload) {
-  const db = await loadStore();
-  if (!db) return null;
-  const created: Category = {
-    id: `cat-${Date.now()}`,
-    name: payload.name,
-    description: payload.description ?? null,
-    createdAt: new Date().toISOString(),
-    _count: { courses: 0 },
-  };
-  db.categories.push(created);
-  return ok(created, "Category created (mock)");
-}
-
-export async function mockUpdateCategory(categoryId: string, payload: UpdateCategoryPayload) {
-  const db = await loadStore();
-  if (!db) return null;
-  const target = db.categories.find((c) => c.id === categoryId);
-  if (!target) return null;
-  if (payload.name !== undefined) target.name = payload.name;
-  if (payload.description !== undefined) target.description = payload.description;
-  return ok(target, "Category updated (mock)");
-}
-
-export async function mockDeleteCategory(categoryId: string) {
-  const db = await loadStore();
-  if (!db) return null;
-  const idx = db.categories.findIndex((c) => c.id === categoryId);
-  if (idx === -1) return null;
-  const [removed] = db.categories.splice(idx, 1);
-  return ok(removed, "Category deleted (mock)");
-}
-
-export async function mockGetCourses(params?: AdminCoursesQueryParams) {
-  const db = await loadStore();
-  if (!db) return null;
-  const q = params?.search?.trim().toLowerCase() ?? "";
-  let list = db.courses.filter((c) => {
-    if (params?.status && c.status !== params.status) return false;
-    if (params?.categoryId && c.categoryId !== params.categoryId) return false;
-    if (params?.instructorId && c.instructorId !== params.instructorId) return false;
-    if (q && !`${c.title} ${c.slug} ${c.instructor?.name ?? ""}`.toLowerCase().includes(q)) {
-      return false;
-    }
-    return true;
-  });
-  if (params?.sortOrder === "desc") list = [...list].reverse();
-  const { slice, meta } = paginate(list, params?.page, params?.limit);
-  return ok(slice, "Courses retrieved (mock)", meta);
-}
-
-export async function mockGetCourseDetails(slugOrId: string) {
-  const db = await loadStore();
-  if (!db) return null;
-  const found = db.courses.find((c) => c.id === slugOrId || c.slug === slugOrId);
-  return found ? ok(found) : null;
-}
-
-export async function mockCreateCourse(payload: CreateCoursePayload) {
-  const db = await loadStore();
-  if (!db) return null;
-  const cat = db.categories.find((c) => c.id === payload.categoryId) ?? null;
-  const created: AdminCourseDetail = {
-    id: `crs-${Date.now()}`,
-    instructorId: "usr-01",
-    categoryId: cat?.id ?? null,
-    title: payload.title,
-    slug: payload.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 24),
-    description: payload.description ?? null,
-    thumbnail: payload.thumbnail ?? null,
-    price: payload.price,
-    status: "DRAFT",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    category: cat ? { id: cat.id, name: cat.name } : null,
-    instructor: { id: "usr-01", name: "Dr. Samira Tasnim" },
-    _count: { enrollments: 0, modules: 0 },
-    modules: [],
-  };
-  db.courses.unshift(created);
-  return ok(created, "Course created in DRAFT (mock)");
-}
-
-export async function mockUpdateCourse(courseId: string, payload: UpdateCoursePayload) {
-  const db = await loadStore();
-  if (!db) return null;
-  const target = db.courses.find((c) => c.id === courseId);
-  if (!target) return null;
-  Object.assign(target, payload, { updatedAt: new Date().toISOString() });
-  return ok(target, "Course updated (mock)");
-}
-
-export async function mockUpdateCourseStatus(courseId: string, payload: UpdateCourseStatusPayload) {
-  const db = await loadStore();
-  if (!db) return null;
-  const target = db.courses.find((c) => c.id === courseId);
-  if (!target) return null;
-  target.status = payload.status;
-  target.updatedAt = new Date().toISOString();
-  return ok(target, `Course moved to ${payload.status} (mock)`);
-}
-
-export async function mockDeleteCourse(courseId: string) {
-  const db = await loadStore();
-  if (!db) return null;
-  const idx = db.courses.findIndex((c) => c.id === courseId);
-  if (idx >= 0) db.courses.splice(idx, 1);
-  return ok({ id: courseId }, "Course removed (mock)");
 }
 
 export async function mockGetOrders(params?: AdminOrdersQueryParams) {

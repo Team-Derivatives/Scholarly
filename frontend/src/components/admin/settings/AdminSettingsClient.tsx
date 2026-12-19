@@ -196,7 +196,6 @@ export function AdminSettingsClient() {
               <p className="text-[12px] text-muted-foreground">
                 JPG, PNG or WebP · Max 2 MB
               </p>
-
             </div>
           </div>
 

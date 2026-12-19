@@ -51,12 +51,17 @@ import type { UserRole } from "@/types/auth.types";
 
 export function getAdminApiError(error: unknown, fallback: string): string {
   const err = error as {
-    data?: { message?: string; error?: { message?: string } };
+    data?: {
+      message?: string;
+      errors?: Array<{ path?: string; message?: string }>;
+      error?: { message?: string };
+    };
     message?: string;
     status?: number;
     response?: { status?: number };
   };
   return (
+    err?.data?.errors?.[0]?.message ||
     err?.data?.error?.message ||
     err?.data?.message ||
     err?.message ||

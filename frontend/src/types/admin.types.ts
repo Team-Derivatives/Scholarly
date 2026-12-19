@@ -137,6 +137,8 @@ export interface AdminCoursesQueryParams {
   status?: CourseStatus;
   categoryId?: string;
   instructorId?: string;
+  minPrice?: number;
+  maxPrice?: number;
   search?: string;
   page?: number;
   limit?: number;

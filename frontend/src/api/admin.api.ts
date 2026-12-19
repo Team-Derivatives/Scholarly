@@ -1,16 +1,9 @@
 import apiClient from "@/lib/apiClient";
 import { isDevMockDataEnabled } from "@/lib/authUtils";
 import {
-  mockCreateCategory,
-  mockCreateCourse,
-  mockDeleteCategory,
-  mockDeleteCourse,
   mockDeleteUser,
   mockGetAiEvaluations,
   mockGetAnalytics,
-  mockGetCategories,
-  mockGetCourseDetails,
-  mockGetCourses,
   mockGetOrderById,
   mockGetOrders,
   mockGetRefunds,
@@ -19,9 +12,6 @@ import {
   mockInviteUser,
   mockIssueRefund,
   mockReviewAiEvaluation,
-  mockUpdateCategory,
-  mockUpdateCourse,
-  mockUpdateCourseStatus,
   mockUpdateMe,
   mockUpdateUserRole,
   mockUpdateUserStatus,
@@ -167,15 +157,11 @@ export const inviteUser = async (
   });
 };
 
-// ── Categories ───────────────────────────────────────────────────────────────
+// ── Categories (live backend) ────────────────────────────────────────────────
 
 export const getCategories = async (
   params?: CategoryQueryParams,
 ): Promise<ApiResponse<Category[]>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockGetCategories(params);
-    if (mock) return mock;
-  }
   return apiClient("/categories", {
     method: "GET",
     query: cleanParams(params),
@@ -193,10 +179,6 @@ export const getCategoryById = async (
 export const createCategory = async (
   payload: CreateCategoryPayload,
 ): Promise<ApiResponse<Category>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockCreateCategory(payload);
-    if (mock) return mock;
-  }
   return apiClient("/categories", {
     method: "POST",
     body: payload,
@@ -207,10 +189,6 @@ export const updateCategory = async (
   categoryId: string,
   payload: UpdateCategoryPayload,
 ): Promise<ApiResponse<Category>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockUpdateCategory(categoryId, payload);
-    if (mock) return mock;
-  }
   return apiClient(`/categories/${categoryId}`, {
     method: "PATCH",
     body: payload,
@@ -220,24 +198,16 @@ export const updateCategory = async (
 export const deleteCategory = async (
   categoryId: string,
 ): Promise<ApiResponse<Category>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockDeleteCategory(categoryId);
-    if (mock) return mock;
-  }
   return apiClient(`/categories/${categoryId}`, {
     method: "DELETE",
   });
 };
 
-// ── Courses ──────────────────────────────────────────────────────────────────
+// ── Courses (live backend — PR #14) ──────────────────────────────────────────
 
 export const getAdminCourses = async (
   params?: AdminCoursesQueryParams,
 ): Promise<ApiResponse<AdminCourse[]>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockGetCourses(params);
-    if (mock) return mock;
-  }
   return apiClient("/courses", {
     method: "GET",
     query: cleanParams(params),
@@ -247,10 +217,6 @@ export const getAdminCourses = async (
 export const getCourseDetails = async (
   slugOrId: string,
 ): Promise<ApiResponse<AdminCourseDetail>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockGetCourseDetails(slugOrId);
-    if (mock) return mock;
-  }
   return apiClient(`/courses/${slugOrId}`, {
     method: "GET",
   });
@@ -259,10 +225,6 @@ export const getCourseDetails = async (
 export const createCourse = async (
   payload: CreateCoursePayload,
 ): Promise<ApiResponse<AdminCourse>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockCreateCourse(payload);
-    if (mock) return mock;
-  }
   return apiClient("/courses", {
     method: "POST",
     body: payload,
@@ -273,10 +235,6 @@ export const updateCourse = async (
   courseId: string,
   payload: UpdateCoursePayload,
 ): Promise<ApiResponse<AdminCourse>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockUpdateCourse(courseId, payload);
-    if (mock) return mock;
-  }
   return apiClient(`/courses/${courseId}`, {
     method: "PATCH",
     body: payload,
@@ -287,10 +245,6 @@ export const updateCourseStatus = async (
   courseId: string,
   payload: UpdateCourseStatusPayload,
 ): Promise<ApiResponse<AdminCourse>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockUpdateCourseStatus(courseId, payload);
-    if (mock) return mock;
-  }
   return apiClient(`/courses/${courseId}/status`, {
     method: "PATCH",
     body: payload,
@@ -300,10 +254,6 @@ export const updateCourseStatus = async (
 export const deleteCourse = async (
   courseId: string,
 ): Promise<ApiResponse<{ id: string }>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockDeleteCourse(courseId);
-    if (mock) return mock;
-  }
   return apiClient(`/courses/${courseId}`, {
     method: "DELETE",
   });
