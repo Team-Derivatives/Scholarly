@@ -64,6 +64,68 @@ export const courseSlugOrIdParamSchema = z.object({
 	slugOrId: z.string().trim().min(1, "Course identifier is required"),
 });
 
+export const courseIdParamSchema = z.object({
+	courseId: z.uuid("Invalid course ID"),
+});
+
+export const createCourseSchema = z.object({
+	title: z
+		.string()
+		.trim()
+		.min(3, "Title must be at least 3 characters")
+		.max(200, "Title cannot exceed 200 characters"),
+	categoryId: z.uuid("Invalid category ID").optional(),
+	description: z.string().trim().optional(),
+	thumbnail: z
+		.url("Thumbnail must be a valid URL")
+		.max(500, "Thumbnail URL cannot exceed 500 characters")
+		.optional(),
+	price: z
+		.number({ message: "Price must be a number" })
+		.finite("Price must be a finite number")
+		.min(0, "Price must be a non-negative number")
+		.default(0),
+});
+
+export const updateCourseSchema = z
+	.object({
+		title: z
+			.string()
+			.trim()
+			.min(3, "Title must be at least 3 characters")
+			.max(200, "Title cannot exceed 200 characters")
+			.optional(),
+		categoryId: z.uuid("Invalid category ID").nullable().optional(),
+		description: z.string().trim().nullable().optional(),
+		thumbnail: z
+			.url("Thumbnail must be a valid URL")
+			.max(500, "Thumbnail URL cannot exceed 500 characters")
+			.nullable()
+			.optional(),
+		price: z
+			.number({ message: "Price must be a number" })
+			.finite("Price must be a finite number")
+			.min(0, "Price must be a non-negative number")
+			.optional(),
+	})
+	.refine(
+		(data) =>
+			data.title !== undefined ||
+			data.categoryId !== undefined ||
+			data.description !== undefined ||
+			data.thumbnail !== undefined ||
+			data.price !== undefined,
+		{
+			message: "At least one field must be provided to update the course",
+		},
+	);
+
+export const updateCourseStatusSchema = z.object({
+	status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"], {
+		message: "Status must be DRAFT, PUBLISHED, or ARCHIVED",
+	}),
+});
+
 export type ListCoursesQueryInput = z.infer<typeof listCoursesQuerySchema>;
 export type InstructorMyCoursesQueryInput = z.infer<
 	typeof instructorMyCoursesQuerySchema
@@ -71,3 +133,7 @@ export type InstructorMyCoursesQueryInput = z.infer<
 export type CourseSlugOrIdParamInput = z.infer<
 	typeof courseSlugOrIdParamSchema
 >;
+export type CourseIdParamInput = z.infer<typeof courseIdParamSchema>;
+export type CreateCourseInput = z.infer<typeof createCourseSchema>;
+export type UpdateCourseInput = z.infer<typeof updateCourseSchema>;
+export type UpdateCourseStatusInput = z.infer<typeof updateCourseStatusSchema>;
