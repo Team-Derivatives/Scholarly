@@ -11,6 +11,7 @@ import { globalErrorHandler } from "./app/middlewares/globalErrorHandler";
 import { notFound } from "./app/middlewares/notFound";
 // import { requestContextMiddleware } from "./app/middlewares/requestContext";
 // import { AuthRoutes } from "./app/modules/auth/auth.route";
+import categoryRoutes from "./app/modules/category/category.route";
 
 
 const app: Application = express();
@@ -58,6 +59,8 @@ app.get("/", async (req: Request, res: Response) => {
 
 
 // app.use("/api/v1/auth", AuthRoutes);
+
+app.use("/api/v1/categories", categoryRoutes);
 
 
 
