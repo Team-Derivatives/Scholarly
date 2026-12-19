@@ -13,6 +13,7 @@ import { notFound } from "./app/middlewares/notFound";
 // import { AuthRoutes } from "./app/modules/auth/auth.route";
 import categoryRoutes from "./modules/category/category.route";
 import authRoutes from "./modules/routes/auth.routes";
+import courseRoutes from "./modules/course/course.route";
 
 
 const app: Application = express();
@@ -63,6 +64,7 @@ app.get("/", async (req: Request, res: Response) => {
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/categories", categoryRoutes);
+app.use("/api/v1/courses", courseRoutes);
 
 
 
