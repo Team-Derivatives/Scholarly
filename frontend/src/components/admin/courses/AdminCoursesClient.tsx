@@ -70,6 +70,12 @@ function getStatusDotClass(status: CourseStatus): string {
   return "bg-destructive";
 }
 
+const ALLOWED_STATUS_TRANSITIONS: Record<CourseStatus, CourseStatus[]> = {
+  DRAFT: ["PUBLISHED"],
+  PUBLISHED: ["ARCHIVED", "DRAFT"],
+  ARCHIVED: ["PUBLISHED"],
+};
+
 function getStatusLabel(status: CourseStatus): string {
   return status[0] + status.slice(1).toLowerCase();
 }
@@ -92,15 +98,12 @@ export function AdminCoursesClient() {
   const [previewCourseId, setPreviewCourseId] = useState<string | null>(null);
 
   const categoriesQuery = useCategories();
+  // Live GET /api/v1/courses (PR #14) accepts categoryId, search, page, limit.
   const coursesQuery = useAdminCourses({
-    status: statusFilter === "ALL" ? undefined : statusFilter,
     categoryId: categoryFilter === "ALL" ? undefined : categoryFilter,
-    instructorId: instructorFilter === "ALL" ? undefined : instructorFilter,
     search: debouncedSearch || undefined,
     page,
     limit,
-    sortBy: "title",
-    sortOrder,
   });
 
   const statusMutation = useUpdateCourseStatus();
@@ -114,21 +117,36 @@ export function AdminCoursesClient() {
     [categoriesQuery.data],
   );
 
-  const courses: AdminCourse[] = useMemo(
+  const rawCourses: AdminCourse[] = useMemo(
     () =>
       Array.isArray(coursesQuery.data?.data) ? coursesQuery.data.data : [],
     [coursesQuery.data],
   );
 
+  const courses: AdminCourse[] = useMemo(() => {
+    const filtered = rawCourses.filter((c) => {
+      if (statusFilter !== "ALL" && c.status !== statusFilter) return false;
+      if (instructorFilter !== "ALL" && c.instructorId !== instructorFilter) {
+        return false;
+      }
+      return true;
+    });
+    return [...filtered].sort((a, b) =>
+      sortOrder === "asc"
+        ? a.title.localeCompare(b.title)
+        : b.title.localeCompare(a.title),
+    );
+  }, [rawCourses, statusFilter, instructorFilter, sortOrder]);
+
   const instructorOptions = useMemo(() => {
     const map = new Map<string, string>();
-    for (const c of courses) {
+    for (const c of rawCourses) {
       if (c.instructor?.id && c.instructor?.name) {
         map.set(c.instructor.id, c.instructor.name);
       }
     }
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
-  }, [courses]);
+  }, [rawCourses]);
 
   const meta = coursesQuery.data?.meta;
   const total = meta?.total ?? courses.length;
@@ -382,7 +400,11 @@ export function AdminCoursesClient() {
           <AdminEmptyState
             icon={<BookOpen className="size-5" />}
             title="No courses match your filters"
-            description="Adjust the status, category, or search filter, or create a new draft course."
+            description={
+              statusFilter === "DRAFT" || statusFilter === "ARCHIVED"
+                ? "Live GET /api/v1/courses currently returns only PUBLISHED courses until backend admin filtering is added."
+                : "Adjust the status, category, or search filter, or create a new draft course."
+            }
             action={
               <Button
                 type="button"
@@ -521,7 +543,10 @@ export function AdminCoursesClient() {
                           <ChevronDown className="size-3 opacity-75" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="w-[172px]">
-                          {(["PUBLISHED", "DRAFT", "ARCHIVED"] as const).map(
+                          {[
+                            course.status,
+                            ...ALLOWED_STATUS_TRANSITIONS[course.status],
+                          ].map(
                             (st) => (
                               <DropdownMenuItem
                                 key={st}
@@ -624,6 +649,7 @@ export function AdminCoursesClient() {
 
       <CoursePreviewSheet
         courseId={previewCourseId}
+        categories={categories}
         onOpenChange={(open) => {
           if (!open) setPreviewCourseId(null);
         }}

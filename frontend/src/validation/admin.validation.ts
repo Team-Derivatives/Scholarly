@@ -35,7 +35,7 @@ export const courseFormSchema = z.object({
     .string()
     .trim()
     .min(3, "Course title must be at least 3 characters.")
-    .max(255, "Course title must be 255 characters or fewer."),
+    .max(200, "Course title must be 200 characters or fewer."),
   categoryId: z
     .string()
     .trim()
@@ -48,6 +48,7 @@ export const courseFormSchema = z.object({
   thumbnail: z
     .string()
     .trim()
+    .max(500, "Thumbnail URL must be 500 characters or fewer.")
     .refine(
       (val) => !val || z.string().url().safeParse(val).success,
       "Thumbnail must be a valid URL.",
@@ -56,7 +57,8 @@ export const courseFormSchema = z.object({
   price: z.coerce
     .number()
     .finite("Price must be a valid number.")
-    .min(0, "Price cannot be negative."),
+    .min(0, "Price cannot be negative.")
+    .max(99999999.99, "Price exceeds maximum allowed value."),
 });
 
 export type CourseFormValues = z.infer<typeof courseFormSchema>;
