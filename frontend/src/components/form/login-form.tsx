@@ -2,13 +2,18 @@
 
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
-import { KeyRound } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getMe } from "@/api/auth.api";
-import { Button } from "@/components/ui/button";
+import {
+  AuthModeToggle,
+  useAuthShowcase,
+} from "@/components/layouts/public/AuthLayout";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
   FieldError,
@@ -25,16 +30,27 @@ import {
 } from "@/lib/authUtils";
 import { LoginZodSchema } from "@/validation";
 
+const FOURTEEN_DAYS_SECONDS = 14 * 24 * 60 * 60;
+
 function LoginFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams.get("redirect");
+  const initialEmail = searchParams.get("email") || "";
   const queryClient = useQueryClient();
+  const { setPreset } = useAuthShowcase();
   const { mutate: login, isPending } = useLogin();
+
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+
+  useEffect(() => {
+    setPreset("login");
+  }, [setPreset]);
 
   const form = useForm({
     defaultValues: {
-      email: "",
+      email: initialEmail,
       password: "",
     },
     validators: {
@@ -50,9 +66,15 @@ function LoginFormInner() {
             });
 
             const token = res?.data?.accessToken;
-            if (token) syncClientAuthCookie(token);
+            if (token) {
+              syncClientAuthCookie(
+                token,
+                rememberMe ? FOURTEEN_DAYS_SECONDS : 86400,
+              );
+            }
 
-            let tokenRole = decodeJwtPayload(token)?.role || res?.data?.user?.role;
+            let tokenRole =
+              decodeJwtPayload(token)?.role || res?.data?.user?.role;
             try {
               const meRes = await getMe();
               queryClient.setQueryData(["user"], meRes);
@@ -88,81 +110,185 @@ function LoginFormInner() {
     },
   });
 
+  const handleOAuthNotice = (provider: "Google" | "GitHub") => {
+    toast.info(`${provider} sign-in coming soon`, {
+      description: "Please sign in with your email and password for now.",
+    });
+  };
+
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        form.handleSubmit();
-      }}
-      className="space-y-5"
-    >
-      <FieldGroup>
-        <form.Field name="email">
-          {(field) => {
-            const isInvalid =
-              field.state.meta.isTouched && !field.state.meta.isValid;
-            return (
-              <Field data-invalid={isInvalid}>
-                <FieldLabel htmlFor={field.name}>Email Address</FieldLabel>
-                <Input
-                  id={field.name}
-                  name={field.name}
-                  type="email"
-                  placeholder="student@scholarly.edu"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  aria-invalid={isInvalid}
-                />
-                {isInvalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            );
-          }}
-        </form.Field>
+    <div className="flex w-full flex-col">
+      <AuthModeToggle active="login" />
 
-        <form.Field name="password">
-          {(field) => {
-            const isInvalid =
-              field.state.meta.isTouched && !field.state.meta.isValid;
-            return (
-              <Field data-invalid={isInvalid}>
-                <div className="flex items-center justify-between">
-                  <FieldLabel htmlFor={field.name}>Password</FieldLabel>
-                  <Link
-                    href="/forgot-password"
-                    className="text-xs text-muted-foreground hover:text-primary"
+      <h1 className="mt-6 font-heading text-[30px] leading-tight font-bold tracking-[-0.03em] text-foreground">
+        Welcome back
+      </h1>
+      <p className="mt-2 text-[14px] leading-[21px] text-muted-foreground">
+        Sign in to continue your courses, AI tutoring, and grading studio.
+      </p>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          form.handleSubmit();
+        }}
+        className="mt-6"
+      >
+        <FieldGroup className="gap-4">
+          <form.Field name="email">
+            {(field) => {
+              const isInvalid =
+                field.state.meta.isTouched && !field.state.meta.isValid;
+              return (
+                <Field data-invalid={isInvalid} className="gap-1.5">
+                  <FieldLabel
+                    htmlFor={field.name}
+                    className="text-[13px] font-medium text-foreground"
                   >
-                    Forgot password?
-                  </Link>
-                </div>
-                <Input
-                  id={field.name}
-                  name={field.name}
-                  type="password"
-                  placeholder="••••••••"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  aria-invalid={isInvalid}
-                />
-                {isInvalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            );
-          }}
-        </form.Field>
+                    Email address
+                  </FieldLabel>
+                  <Input
+                    id={field.name}
+                    name={field.name}
+                    type="email"
+                    autoComplete="email"
+                    placeholder="nafis.rahman@bracu.ac.bd"
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    aria-invalid={isInvalid}
+                    className="h-[44px] rounded-[10px] border-border bg-card px-3.5 text-[14px] text-foreground placeholder:text-muted-foreground/70 focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:ring-0 dark:bg-card"
+                  />
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              );
+            }}
+          </form.Field>
 
-        <Button type="submit" disabled={isPending} className="w-full gap-2">
-          {isPending ? (
-            <Spinner>Authenticating...</Spinner>
-          ) : (
-            <>
-              <KeyRound className="size-4" />
-              <span>Sign In</span>
-            </>
-          )}
-        </Button>
-      </FieldGroup>
-    </form>
+          <form.Field name="password">
+            {(field) => {
+              const isInvalid =
+                field.state.meta.isTouched && !field.state.meta.isValid;
+              return (
+                <Field data-invalid={isInvalid} className="gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <FieldLabel
+                      htmlFor={field.name}
+                      className="text-[13px] font-medium text-foreground"
+                    >
+                      Password
+                    </FieldLabel>
+                    <Link
+                      href="/forgot-password"
+                      className="text-[12px] font-medium text-primary hover:underline"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
+                  <div className="relative">
+                    <Input
+                      id={field.name}
+                      name={field.name}
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      placeholder="••••••••••••"
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      aria-invalid={isInvalid}
+                      className="h-[44px] rounded-[10px] border-border bg-card pr-10 pl-3.5 text-[14px] text-foreground placeholder:text-muted-foreground/70 focus-visible:border-[1.5px] focus-visible:border-primary focus-visible:ring-0 dark:bg-card"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                      className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      {showPassword ? (
+                        <Eye className="size-4" />
+                      ) : (
+                        <EyeOff className="size-4" />
+                      )}
+                    </button>
+                  </div>
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              );
+            }}
+          </form.Field>
+        </FieldGroup>
+
+        <label className="mt-3.5 flex w-fit cursor-pointer items-center gap-2.5 select-none">
+          <Checkbox
+            checked={rememberMe}
+            onCheckedChange={(checked) => setRememberMe(checked === true)}
+            className="size-[18px] rounded-[5px]"
+          />
+          <span className="text-[13px] text-muted-foreground">
+            Keep me signed in for 14 days
+          </span>
+        </label>
+
+        <button
+          type="submit"
+          disabled={isPending}
+          className="mt-[22px] flex h-[46px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-primary font-heading text-[14px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isPending ? <Spinner>Signing in...</Spinner> : "Log In →"}
+        </button>
+      </form>
+
+      <div className="mt-5 flex items-center gap-3">
+        <span className="h-px flex-1 bg-border" />
+        <span className="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground">
+          OR
+        </span>
+        <span className="h-px flex-1 bg-border" />
+      </div>
+
+      <div className="mt-[18px] flex flex-col gap-2.5">
+        <button
+          type="button"
+          onClick={() => handleOAuthNotice("Google")}
+          className="flex h-[44px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[10px] border border-border bg-card text-[14px] font-medium text-foreground transition-colors hover:bg-muted/60"
+        >
+          <Image
+            src="/images/auth/google-icon.svg"
+            alt=""
+            width={18}
+            height={18}
+            className="size-[18px] shrink-0"
+          />
+          Continue with Google
+        </button>
+        <button
+          type="button"
+          onClick={() => handleOAuthNotice("GitHub")}
+          className="flex h-[44px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[10px] border border-border bg-card text-[14px] font-medium text-foreground transition-colors hover:bg-muted/60"
+        >
+          <Image
+            src="/images/auth/github-icon.svg"
+            alt=""
+            width={18}
+            height={18}
+            className="size-[18px] shrink-0"
+          />
+          Continue with GitHub
+        </button>
+      </div>
+
+      <p className="mt-[22px] text-center text-[13px] text-muted-foreground">
+        Don&apos;t have an account yet?{" "}
+        <Link
+          href="/register"
+          className="font-semibold text-primary hover:underline"
+        >
+          Sign up
+        </Link>
+      </p>
+    </div>
   );
 }
 
@@ -170,7 +296,7 @@ export function LoginForm() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-48 items-center justify-center">
+        <div className="flex h-64 items-center justify-center">
           <Spinner />
         </div>
       }
