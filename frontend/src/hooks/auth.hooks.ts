@@ -81,6 +81,13 @@ export const useVerifyEmailOtp = () => {
     onSuccess: (res) => {
       const token = res?.data?.accessToken;
       if (token) syncClientAuthCookie(token);
+      if (res?.data?.user) {
+        queryClient.setQueryData(["user"], {
+          success: true,
+          message: res.message,
+          data: res.data.user,
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ["user"] });
       toast.success("Email Verified", {
         description: res.message || "Your account has been verified.",
