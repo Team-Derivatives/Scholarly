@@ -15,6 +15,7 @@ import categoryRoutes from "./modules/category/category.route";
 import authRoutes from "./modules/routes/auth.routes";
 import courseRoutes from "./modules/course/course.route";
 import curriculumRoutes from "./modules/curriculum/curriculum.route";
+import uploadRoutes from "./modules/upload/upload.route";
 
 
 const app: Application = express();
@@ -67,6 +68,7 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/categories", categoryRoutes);
 app.use("/api/v1/courses", courseRoutes);
 app.use("/api/v1", curriculumRoutes);
+app.use("/api/v1/uploads", uploadRoutes);
 
 
 
