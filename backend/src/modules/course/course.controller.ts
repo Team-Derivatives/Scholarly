@@ -51,6 +51,8 @@ const listPublicCoursesController = catchAsync(
 		const query = await parseInput(listCoursesQuerySchema, req.query);
 		const result = await CourseService.listPublicCourses(query);
 
+		res.setHeader("X-Cache", result.cacheHit ? "HIT" : "MISS");
+
 		sendResponse(res, {
 			statusCode: httpStatus.OK,
 			message: "Courses retrieved successfully",

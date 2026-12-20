@@ -1,6 +1,7 @@
 import httpStatus from "http-status";
 import { prisma } from "../../app/lib/prisma.js";
 import { AppError } from "../../app/utils/AppError.js";
+import { invalidateCourseListCache } from "../course/course.cache.js";
 import type {
 	CategoryQueryInput,
 	CreateCategoryInput,
@@ -114,7 +115,7 @@ const updateCategory = async (
 		}
 	}
 
-	return prisma.category.update({
+	const updated = await prisma.category.update({
 		where: { id: categoryId },
 		data: {
 			...(payload.name !== undefined && { name: payload.name }),
@@ -123,6 +124,10 @@ const updateCategory = async (
 			}),
 		},
 	});
+
+	await invalidateCourseListCache();
+
+	return updated;
 };
 
 const deleteCategory = async (categoryId: string) => {
@@ -135,9 +140,13 @@ const deleteCategory = async (categoryId: string) => {
 		throw new AppError(httpStatus.NOT_FOUND, "Category not found");
 	}
 
-	return prisma.category.delete({
+	const deleted = await prisma.category.delete({
 		where: { id: categoryId },
 	});
+
+	await invalidateCourseListCache();
+
+	return deleted;
 };
 
 export const CategoryService = {

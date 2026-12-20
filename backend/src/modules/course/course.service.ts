@@ -3,6 +3,11 @@ import { z } from "zod";
 import { Prisma, type course_status } from "../../../generated/prisma/client.js";
 import { prisma } from "../../app/lib/prisma.js";
 import { AppError } from "../../app/utils/AppError.js";
+import {
+	getCachedCourseList,
+	invalidateCourseListCache,
+	setCachedCourseList,
+} from "./course.cache.js";
 import type {
 	CreateCourseInput,
 	InstructorMyCoursesQueryInput,
@@ -86,6 +91,14 @@ export const verifyCourseOwnership = async (
 };
 
 const listPublicCourses = async (query: ListCoursesQueryInput) => {
+	const cached = await getCachedCourseList(query);
+	if (cached) {
+		return {
+			...cached,
+			cacheHit: true,
+		};
+	}
+
 	const { categoryId, minPrice, maxPrice, search, page, limit } = query;
 
 	const where = {
@@ -125,7 +138,7 @@ const listPublicCourses = async (query: ListCoursesQueryInput) => {
 		prisma.course.count({ where }),
 	]);
 
-	return {
+	const payload = {
 		data: courses,
 		meta: {
 			page,
@@ -133,6 +146,13 @@ const listPublicCourses = async (query: ListCoursesQueryInput) => {
 			total,
 			totalPages: Math.ceil(total / limit),
 		},
+	};
+
+	await setCachedCourseList(query, payload);
+
+	return {
+		...payload,
+		cacheHit: false,
 	};
 };
 
@@ -164,7 +184,7 @@ const listInstructorCourses = async (
 		prisma.course.count({ where }),
 	]);
 
-	return {
+	const payload = {
 		data: courses,
 		meta: {
 			page,
@@ -172,6 +192,13 @@ const listInstructorCourses = async (
 			total,
 			totalPages: Math.ceil(total / limit),
 		},
+	};
+
+	await setCachedCourseList(query, payload);
+
+	return {
+		...payload,
+		cacheHit: false,
 	};
 };
 
@@ -241,7 +268,7 @@ const createCourse = async (
 		const slug = await findNextAvailableSlug(baseSlug, attempt);
 
 		try {
-			return await prisma.course.create({
+			const created = await prisma.course.create({
 				data: {
 					instructorId,
 					title: payload.title,
@@ -267,6 +294,9 @@ const createCourse = async (
 					},
 				},
 			});
+
+			await invalidateCourseListCache();
+			return created;
 		} catch (error) {
 			if (
 				error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -303,7 +333,7 @@ const updateCourse = async (
 		}
 	}
 
-	return prisma.course.update({
+	const updated = await prisma.course.update({
 		where: { id: courseId },
 		data: {
 			...(payload.title !== undefined && { title: payload.title }),
@@ -329,6 +359,10 @@ const updateCourse = async (
 			},
 		},
 	});
+
+	await invalidateCourseListCache();
+
+	return updated;
 };
 
 const updateCourseStatus = async (
@@ -363,10 +397,14 @@ const updateCourseStatus = async (
 		}
 	}
 
-	return prisma.course.update({
+	const updated = await prisma.course.update({
 		where: { id: courseId },
 		data: { status: payload.status },
 	});
+
+	await invalidateCourseListCache();
+
+	return updated;
 };
 
 const deleteCourse = async (courseId: string, user: CourseActor) => {
@@ -381,6 +419,8 @@ const deleteCourse = async (courseId: string, user: CourseActor) => {
 			where: { id: courseId },
 		});
 
+		await invalidateCourseListCache();
+
 		return {
 			action: "deleted" as const,
 			message: "Draft course deleted permanently",
@@ -392,6 +432,8 @@ const deleteCourse = async (courseId: string, user: CourseActor) => {
 		where: { id: courseId },
 		data: { status: "ARCHIVED" },
 	});
+
+	await invalidateCourseListCache();
 
 	return {
 		action: "archived" as const,
