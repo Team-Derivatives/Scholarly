@@ -1,5 +1,5 @@
 import apiClient from "@/lib/apiClient";
-import { isDevMockDataEnabled } from "@/lib/authUtils";
+import { getClientRefreshToken, isDevMockDataEnabled } from "@/lib/authUtils";
 import { mockGetMe, mockGetSessions, mockRevokeSession } from "@/lib/devMockStore";
 import type {
   AuthSessionData,
@@ -53,8 +53,10 @@ export const signInWithEmail = async (
 };
 
 export const signOut = async (): Promise<ApiResponse<null>> => {
+  const token = getClientRefreshToken();
   return apiClient("/auth/sign-out", {
     method: "POST",
+    body: token ? { refreshToken: token } : undefined,
   });
 };
 
