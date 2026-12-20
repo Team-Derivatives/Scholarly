@@ -83,6 +83,7 @@ export const createLessonSchema = z.object({
 		.url("videoUrl must be a valid URL")
 		.max(500, "videoUrl cannot exceed 500 characters")
 		.optional(),
+	// Lesson duration in seconds
 	duration: z
 		.number({ message: "duration must be an integer" })
 		.int("duration must be an integer")
@@ -110,6 +111,7 @@ export const updateLessonSchema = z
 			.max(500, "videoUrl cannot exceed 500 characters")
 			.nullable()
 			.optional(),
+		// Lesson duration in seconds
 		duration: z
 			.number({ message: "duration must be an integer" })
 			.int("duration must be an integer")

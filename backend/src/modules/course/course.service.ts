@@ -99,10 +99,19 @@ const listPublicCourses = async (query: ListCoursesQueryInput) => {
 		};
 	}
 
-	const { categoryId, minPrice, maxPrice, search, page, limit } = query;
+	const {
+		categoryId,
+		minPrice,
+		maxPrice,
+		search,
+		sortBy,
+		sortOrder,
+		page,
+		limit,
+	} = query;
 
-	const where = {
-		status: "PUBLISHED" as const,
+	const where: Prisma.CourseWhereInput = {
+		status: "PUBLISHED",
 		...(categoryId && { categoryId }),
 		...((minPrice !== undefined || maxPrice !== undefined) && {
 			price: {
@@ -112,34 +121,158 @@ const listPublicCourses = async (query: ListCoursesQueryInput) => {
 		}),
 		...(search && {
 			OR: [
-				{ title: { contains: search, mode: "insensitive" as const } },
-				{ description: { contains: search, mode: "insensitive" as const } },
+				{ title: { contains: search, mode: "insensitive" } },
+				{ description: { contains: search, mode: "insensitive" } },
 			],
 		}),
 	};
 
 	const skip = (page - 1) * limit;
 
-	const [courses, total] = await Promise.all([
-		prisma.course.findMany({
-			where,
-			orderBy: { createdAt: "desc" },
-			skip,
-			take: limit,
-			include: {
-				category: {
-					select: { id: true, name: true },
-				},
-				instructor: {
-					select: { id: true, name: true },
+	const courseInclude = {
+		category: {
+			select: { id: true, name: true },
+		},
+		instructor: {
+			select: { id: true, name: true, image: true },
+		},
+		_count: {
+			select: {
+				modules: true,
+				enrollments: {
+					where: {
+						status: { in: ["ACTIVE" as const, "COMPLETED" as const] },
+					},
 				},
 			},
-		}),
-		prisma.course.count({ where }),
-	]);
+		},
+	} satisfies Prisma.CourseInclude;
+
+	type CourseListItem = Prisma.CourseGetPayload<{
+		include: typeof courseInclude;
+	}>;
+
+	let courses: CourseListItem[];
+	let total: number;
+
+	if (sortBy === "popularity") {
+		const conditions: Prisma.Sql[] = [
+			Prisma.sql`c.status = 'PUBLISHED'::course_status`,
+		];
+
+		if (categoryId) {
+			conditions.push(Prisma.sql`c."categoryId" = ${categoryId}::uuid`);
+		}
+		if (minPrice !== undefined) {
+			conditions.push(Prisma.sql`c.price >= ${minPrice}`);
+		}
+		if (maxPrice !== undefined) {
+			conditions.push(Prisma.sql`c.price <= ${maxPrice}`);
+		}
+		if (search) {
+			const pattern = `%${search}%`;
+			conditions.push(
+				Prisma.sql`(c.title ILIKE ${pattern} OR c.description ILIKE ${pattern})`,
+			);
+		}
+
+		const whereSql = Prisma.join(conditions, " AND ");
+		const directionSql =
+			sortOrder === "asc" ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+
+		const [idRows, countResult] = await Promise.all([
+			prisma.$queryRaw<{ id: string }[]>`
+				SELECT c.id
+				FROM "courses" c
+				LEFT JOIN "enrollments" e
+					ON e."courseId" = c.id
+					AND e.status IN ('ACTIVE'::enrollment_status, 'COMPLETED'::enrollment_status)
+				WHERE ${whereSql}
+				GROUP BY c.id, c."createdAt"
+				ORDER BY COUNT(e.id) ${directionSql}, c."createdAt" DESC
+				LIMIT ${limit} OFFSET ${skip}
+			`,
+			prisma.course.count({ where }),
+		]);
+
+		total = countResult;
+		const orderedIds = idRows.map((r) => r.id);
+
+		if (orderedIds.length === 0) {
+			courses = [];
+		} else {
+			const fetched = await prisma.course.findMany({
+				where: { id: { in: orderedIds } },
+				include: courseInclude,
+			});
+			const byId = new Map(fetched.map((c) => [c.id, c]));
+			courses = orderedIds
+				.map((id) => byId.get(id))
+				.filter((c): c is NonNullable<typeof c> => Boolean(c));
+		}
+	} else {
+		const orderBy: Prisma.CourseOrderByWithRelationInput =
+			sortBy === "price"
+				? { price: sortOrder }
+				: sortBy === "title"
+					? { title: sortOrder }
+					: { createdAt: sortOrder };
+
+		const [fetched, countResult] = await Promise.all([
+			prisma.course.findMany({
+				where,
+				orderBy,
+				skip,
+				take: limit,
+				include: courseInclude,
+			}),
+			prisma.course.count({ where }),
+		]);
+
+		courses = fetched;
+		total = countResult;
+	}
+
+	const courseIds = courses.map((c) => c.id);
+	const statsMap = new Map<
+		string,
+		{ lessonsCount: number; totalDuration: number }
+	>();
+
+	if (courseIds.length > 0) {
+		const statsRows = await prisma.$queryRaw<
+			{ courseId: string; lessonsCount: number; totalDuration: number }[]
+		>`
+			SELECT
+				m."courseId" AS "courseId",
+				COUNT(l.id)::int AS "lessonsCount",
+				COALESCE(SUM(l.duration), 0)::int AS "totalDuration"
+			FROM "modules" m
+			INNER JOIN "lessons" l ON l."moduleId" = m.id
+			WHERE m."courseId" = ANY(${courseIds}::uuid[])
+				AND l."isPublished" = true
+			GROUP BY m."courseId"
+		`;
+
+		for (const row of statsRows) {
+			statsMap.set(row.courseId, {
+				lessonsCount: Number(row.lessonsCount),
+				totalDuration: Number(row.totalDuration),
+			});
+		}
+	}
+
+	const enrichedCourses = courses.map((course) => {
+		const stats = statsMap.get(course.id);
+		return {
+			...course,
+			lessonsCount: stats?.lessonsCount ?? 0,
+			totalDuration: stats?.totalDuration ?? 0,
+		};
+	});
 
 	const payload = {
-		data: courses,
+		data: enrichedCourses,
 		meta: {
 			page,
 			limit,
@@ -184,7 +317,7 @@ const listInstructorCourses = async (
 		prisma.course.count({ where }),
 	]);
 
-	const payload = {
+	return {
 		data: courses,
 		meta: {
 			page,
@@ -192,13 +325,6 @@ const listInstructorCourses = async (
 			total,
 			totalPages: Math.ceil(total / limit),
 		},
-	};
-
-	await setCachedCourseList(query, payload);
-
-	return {
-		...payload,
-		cacheHit: false,
 	};
 };
 

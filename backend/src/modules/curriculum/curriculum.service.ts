@@ -1,6 +1,7 @@
 import httpStatus from "http-status";
 import { prisma } from "../../app/lib/prisma.js";
 import { AppError } from "../../app/utils/AppError.js";
+import { invalidateCourseListCache } from "../course/course.cache.js";
 import {
 	type CourseActor,
 	verifyCourseOwnership,
@@ -180,9 +181,13 @@ const deleteModule = async (moduleId: string, user: CourseActor) => {
 
 	await verifyCourseOwnership(existing.courseId, user);
 
-	return prisma.module.delete({
+	const deleted = await prisma.module.delete({
 		where: { id: moduleId },
 	});
+
+	await invalidateCourseListCache();
+
+	return deleted;
 };
 
 const verifyLessonReadAccess = async (lessonId: string, user: CourseActor) => {
@@ -262,7 +267,7 @@ const createLesson = async (
 		orderIndex = (maxResult._max.orderIndex ?? 0) + 1;
 	}
 
-	return prisma.lesson.create({
+	const created = await prisma.lesson.create({
 		data: {
 			moduleId,
 			title: payload.title,
@@ -275,6 +280,10 @@ const createLesson = async (
 			}),
 		},
 	});
+
+	await invalidateCourseListCache();
+
+	return created;
 };
 
 const getLessonById = async (lessonId: string, user: CourseActor) => {
@@ -314,7 +323,7 @@ const updateLesson = async (
 
 	await verifyCourseOwnership(existing.module.courseId, user);
 
-	return prisma.lesson.update({
+	const updated = await prisma.lesson.update({
 		where: { id: lessonId },
 		data: {
 			...(payload.title !== undefined && { title: payload.title }),
@@ -326,6 +335,10 @@ const updateLesson = async (
 			}),
 		},
 	});
+
+	await invalidateCourseListCache();
+
+	return updated;
 };
 
 const reorderLessons = async (
@@ -392,9 +405,13 @@ const deleteLesson = async (lessonId: string, user: CourseActor) => {
 
 	await verifyCourseOwnership(existing.module.courseId, user);
 
-	return prisma.lesson.delete({
+	const deleted = await prisma.lesson.delete({
 		where: { id: lessonId },
 	});
+
+	await invalidateCourseListCache();
+
+	return deleted;
 };
 
 const getLessonSummary = async (lessonId: string, user: CourseActor) => {

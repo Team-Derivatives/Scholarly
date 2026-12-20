@@ -28,6 +28,16 @@ const paginationLimitSchema = z.preprocess(
 		.default(10),
 );
 
+const publicListLimitSchema = z.preprocess(
+	(val) => (val === "" ? undefined : val),
+	z.coerce
+		.number({ message: "limit must be a valid number" })
+		.int("limit must be an integer")
+		.min(1, "limit must be at least 1")
+		.max(50, "limit cannot exceed 50")
+		.default(12),
+);
+
 export const listCoursesQuerySchema = z
 	.object({
 		categoryId: z.preprocess(
@@ -37,8 +47,25 @@ export const listCoursesQuerySchema = z
 		minPrice: optionalNonNegativeNumber("minPrice"),
 		maxPrice: optionalNonNegativeNumber("maxPrice"),
 		search: z.string().trim().optional(),
+		sortBy: z.preprocess(
+			(val) => (val === "" ? undefined : val),
+			z
+				.enum(["createdAt", "price", "title", "popularity"], {
+					message:
+						"sortBy must be one of: createdAt, price, title, popularity",
+				})
+				.default("createdAt"),
+		),
+		sortOrder: z.preprocess(
+			(val) => (val === "" ? undefined : val),
+			z
+				.enum(["asc", "desc"], {
+					message: "sortOrder must be asc or desc",
+				})
+				.default("desc"),
+		),
 		page: paginationPageSchema,
-		limit: paginationLimitSchema,
+		limit: publicListLimitSchema,
 	})
 	.refine(
 		(data) =>
