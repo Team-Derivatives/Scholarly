@@ -293,11 +293,15 @@ const listInstructorCourses = async (
 	instructorId: string,
 	query: InstructorMyCoursesQueryInput,
 ) => {
-	const { status, page, limit } = query;
+	const { status, categoryId, search, page, limit } = query;
 
-	const where = {
+	const where: Prisma.CourseWhereInput = {
 		instructorId,
 		...(status && { status }),
+		...(categoryId && { categoryId }),
+		...(search && {
+			title: { contains: search, mode: "insensitive" },
+		}),
 	};
 
 	const skip = (page - 1) * limit;
@@ -312,13 +316,68 @@ const listInstructorCourses = async (
 				category: {
 					select: { id: true, name: true },
 				},
+				_count: {
+					select: {
+						modules: true,
+						enrollments: {
+							where: {
+								status: { in: ["ACTIVE", "COMPLETED"] },
+							},
+						},
+					},
+				},
 			},
 		}),
 		prisma.course.count({ where }),
 	]);
 
+	const courseIds = courses.map((c) => c.id);
+	const lessonsCountMap = new Map<string, number>();
+	const revenueMap = new Map<string, number>();
+
+	if (courseIds.length > 0) {
+		const [lessonRows, revenueRows] = await Promise.all([
+			prisma.$queryRaw<{ courseId: string; lessonsCount: number }[]>`
+				SELECT
+					m."courseId" AS "courseId",
+					COUNT(l.id)::int AS "lessonsCount"
+				FROM "modules" m
+				INNER JOIN "lessons" l ON l."moduleId" = m.id
+				WHERE m."courseId" = ANY(${courseIds}::uuid[])
+				GROUP BY m."courseId"
+			`,
+			prisma.$queryRaw<{ courseId: string; grossRevenue: number }[]>`
+				SELECT
+					oi."courseId" AS "courseId",
+					COALESCE(SUM(oi.price), 0)::float8 AS "grossRevenue"
+				FROM "order_items" oi
+				WHERE oi."courseId" = ANY(${courseIds}::uuid[])
+					AND EXISTS (
+						SELECT 1 FROM "payments" p
+						WHERE p."orderId" = oi."orderId"
+							AND p.status = 'SUCCESS'::payment_status
+					)
+				GROUP BY oi."courseId"
+			`,
+		]);
+
+		for (const row of lessonRows) {
+			lessonsCountMap.set(row.courseId, Number(row.lessonsCount));
+		}
+
+		for (const row of revenueRows) {
+			revenueMap.set(row.courseId, Number(row.grossRevenue));
+		}
+	}
+
+	const enrichedCourses = courses.map((course) => ({
+		...course,
+		lessonsCount: lessonsCountMap.get(course.id) ?? 0,
+		grossRevenue: revenueMap.get(course.id) ?? 0,
+	}));
+
 	return {
-		data: courses,
+		data: enrichedCourses,
 		meta: {
 			page,
 			limit,

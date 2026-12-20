@@ -83,6 +83,11 @@ export const instructorMyCoursesQuerySchema = z.object({
 		(val) => (val === "" ? undefined : val),
 		z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
 	),
+	categoryId: z.preprocess(
+		(val) => (val === "" ? undefined : val),
+		z.uuid("Invalid category ID").optional(),
+	),
+	search: z.string().trim().optional(),
 	page: paginationPageSchema,
 	limit: paginationLimitSchema,
 });
