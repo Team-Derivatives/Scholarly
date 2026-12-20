@@ -79,11 +79,15 @@ const listInstructorCoursesController = catchAsync(
 
 const getCourseBySlugOrIdController = catchAsync(
 	async (req: Request, res: Response) => {
+		const authReq = req as AuthenticatedRequest;
 		const { slugOrId } = await parseInput(
 			courseSlugOrIdParamSchema,
 			req.params,
 		);
-		const result = await CourseService.getCourseBySlugOrId(slugOrId);
+		const result = await CourseService.getCourseBySlugOrId(
+			slugOrId,
+			authReq.user,
+		);
 
 		sendResponse(res, {
 			statusCode: httpStatus.OK,

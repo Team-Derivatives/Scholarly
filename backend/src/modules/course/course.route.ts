@@ -2,6 +2,7 @@ import { Router } from "express";
 import { checkAuth } from "../../app/middlewares/checkAuth.js";
 import { validateRequest } from "../../app/middlewares/validateRequest.js";
 import { authorize } from "../../middlewares/role.middleware.js";
+import { optionalAuth } from "../curriculum/curriculum.middleware.js";
 import { CourseController } from "./course.controller.js";
 import {
 	createCourseSchema,
@@ -22,8 +23,12 @@ router.get(
 	CourseController.listInstructorCoursesController,
 );
 
-// Public detail by UUID or slug
-router.get("/:slugOrId", CourseController.getCourseBySlugOrIdController);
+// Public detail by UUID or slug (owner/ADMIN can also view non-PUBLISHED)
+router.get(
+	"/:slugOrId",
+	optionalAuth,
+	CourseController.getCourseBySlugOrIdController,
+);
 
 // Write endpoints (INSTRUCTOR / ADMIN)
 router.post(

@@ -387,14 +387,11 @@ const listInstructorCourses = async (
 	};
 };
 
-const getCourseBySlugOrId = async (slugOrId: string) => {
+const getCourseBySlugOrId = async (slugOrId: string, user?: CourseActor) => {
 	const isUuid = z.uuid().safeParse(slugOrId).success;
 
 	const course = await prisma.course.findFirst({
-		where: {
-			...(isUuid ? { id: slugOrId } : { slug: slugOrId }),
-			status: "PUBLISHED",
-		},
+		where: isUuid ? { id: slugOrId } : { slug: slugOrId },
 		include: {
 			category: {
 				select: { id: true, name: true },
@@ -402,21 +399,11 @@ const getCourseBySlugOrId = async (slugOrId: string) => {
 			instructor: {
 				select: { id: true, name: true, image: true },
 			},
-			modules: {
-				orderBy: { orderIndex: "asc" },
+			_count: {
 				select: {
-					id: true,
-					title: true,
-					description: true,
-					orderIndex: true,
-					lessons: {
-						where: { isPublished: true },
-						orderBy: { orderIndex: "asc" },
-						select: {
-							id: true,
-							title: true,
-							duration: true,
-							orderIndex: true,
+					enrollments: {
+						where: {
+							status: { in: ["ACTIVE", "COMPLETED"] },
 						},
 					},
 				},
@@ -428,7 +415,73 @@ const getCourseBySlugOrId = async (slugOrId: string) => {
 		throw new AppError(httpStatus.NOT_FOUND, "Course not found");
 	}
 
-	return course;
+	const isOwnerOrAdmin =
+		Boolean(user) &&
+		(user?.role === "ADMIN" || course.instructorId === user?.id);
+
+	if (!isOwnerOrAdmin && course.status !== "PUBLISHED") {
+		throw new AppError(httpStatus.NOT_FOUND, "Course not found");
+	}
+
+	const [modules, coursesCount, studentRows] = await Promise.all([
+		prisma.module.findMany({
+			where: { courseId: course.id },
+			orderBy: { orderIndex: "asc" },
+			select: {
+				id: true,
+				title: true,
+				description: true,
+				orderIndex: true,
+				lessons: isOwnerOrAdmin
+					? {
+							orderBy: { orderIndex: "asc" },
+							select: {
+								id: true,
+								title: true,
+								duration: true,
+								orderIndex: true,
+								isPublished: true,
+							},
+						}
+					: {
+							where: { isPublished: true },
+							orderBy: { orderIndex: "asc" },
+							select: {
+								id: true,
+								title: true,
+								duration: true,
+								orderIndex: true,
+							},
+						},
+			},
+		}),
+		prisma.course.count({
+			where: {
+				instructorId: course.instructorId,
+				status: "PUBLISHED",
+			},
+		}),
+		prisma.$queryRaw<{ studentsCount: number }[]>`
+			SELECT COUNT(DISTINCT e."studentId")::int AS "studentsCount"
+			FROM "enrollments" e
+			INNER JOIN "courses" c ON c.id = e."courseId"
+			WHERE c."instructorId" = ${course.instructorId}::uuid
+				AND c.status = 'PUBLISHED'::course_status
+				AND e.status IN ('ACTIVE'::enrollment_status, 'COMPLETED'::enrollment_status)
+		`,
+	]);
+
+	const studentsCount = Number(studentRows[0]?.studentsCount ?? 0);
+
+	return {
+		...course,
+		instructor: {
+			...course.instructor,
+			coursesCount,
+			studentsCount,
+		},
+		modules,
+	};
 };
 
 const createCourse = async (
