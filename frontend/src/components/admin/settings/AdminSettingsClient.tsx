@@ -5,11 +5,11 @@ import {
   Check,
   Link2,
   Lock,
-  Upload,
 } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
+import { CloudinaryUploader } from "@/components/common";
 import { DashboardHeader } from "@/components/layouts/dashboard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,9 +20,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
-import { useUpdateMe, useUploadAvatar } from "@/hooks/admin.hooks";
+import { useUpdateMe } from "@/hooks/admin.hooks";
 import { useGetSessions } from "@/hooks/auth.hooks";
-import { getInitials } from "@/lib/adminUtils";
 import { useAuth } from "@/providers/authProvider";
 import { profileUpdateSchema } from "@/validation/admin.validation";
 
@@ -32,10 +31,7 @@ const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 export function AdminSettingsClient() {
   const { user } = useAuth();
   const updateMeMutation = useUpdateMe();
-  const uploadAvatarMutation = useUploadAvatar();
   const sessionsQuery = useGetSessions();
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [draftName, setDraftName] = useState<string | null>(null);
   const [draftBio, setDraftBio] = useState<string | null>(null);
@@ -91,28 +87,6 @@ export function AdminSettingsClient() {
     setErrors({});
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-
-    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      toast.error("Unsupported file type", {
-        description: "Please choose a JPG, PNG, or WebP image.",
-      });
-      return;
-    }
-
-    if (file.size > MAX_IMAGE_BYTES) {
-      toast.error("File too large", {
-        description: "Profile photo must be 2 MB or smaller.",
-      });
-      return;
-    }
-
-    uploadAvatarMutation.mutate(file);
-  };
-
   const handleApplyImageUrl = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = customImageUrl.trim();
@@ -140,7 +114,7 @@ export function AdminSettingsClient() {
     updateMeMutation.mutate({ image: null });
   };
 
-  const isBusy = updateMeMutation.isPending || uploadAvatarMutation.isPending;
+  const isBusy = updateMeMutation.isPending;
 
   return (
     <>
@@ -174,104 +148,75 @@ export function AdminSettingsClient() {
 
       <main className="mx-auto w-full max-w-[700px] flex-1 space-y-5 px-4 py-8 sm:px-6">
         {/* Profile Photo Card */}
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-border bg-card p-5">
-          <div className="flex items-center gap-4">
-            {user?.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={user.image}
-                alt={user.name || "Admin"}
-                className="size-16 shrink-0 rounded-full border border-border object-cover"
-              />
-            ) : (
-              <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-accent font-heading text-[22px] font-bold text-accent-foreground">
-                {getInitials(user?.name)}
-              </span>
-            )}
+        <section className="rounded-[12px] border border-border bg-card p-5">
+          <CloudinaryUploader
+            variant="avatar"
+            folder="avatars"
+            resourceType="image"
+            value={user?.image}
+            fallbackName={user?.name}
+            label="Profile photo"
+            hint="JPG, PNG or WebP · Max 2 MB"
+            buttonLabel="Change photo"
+            accept="image/jpeg,image/png,image/webp"
+            acceptTypes={ALLOWED_IMAGE_TYPES}
+            maxSizeBytes={MAX_IMAGE_BYTES}
+            disabled={isBusy}
+            onUploaded={async (secureUrl) => {
+              await updateMeMutation.mutateAsync({ image: secureUrl });
+            }}
+            actions={
+              <>
+                <Popover open={urlPopoverOpen} onOpenChange={setUrlPopoverOpen}>
+                  <PopoverTrigger
+                    disabled={isBusy}
+                    className="inline-flex h-9 items-center gap-1 rounded-[8px] px-2 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-45"
+                    title="Set image URL directly"
+                  >
+                    <Link2 className="size-3.5" />
+                    <span>URL</span>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="w-72 p-3.5">
+                    <form onSubmit={handleApplyImageUrl} className="space-y-2.5">
+                      <Label htmlFor="avatar-url" className="text-[12px]">
+                        Avatar image URL
+                      </Label>
+                      <Input
+                        id="avatar-url"
+                        type="url"
+                        placeholder="https://res.cloudinary.com/..."
+                        value={customImageUrl}
+                        onChange={(e) => setCustomImageUrl(e.target.value)}
+                        className="h-8 text-[12px]"
+                      />
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setUrlPopoverOpen(false)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button type="submit" size="sm" disabled={isBusy}>
+                          Apply
+                        </Button>
+                      </div>
+                    </form>
+                  </PopoverContent>
+                </Popover>
 
-            <div className="space-y-0.5">
-              <p className="text-[14.5px] font-semibold text-foreground">
-                Profile photo
-              </p>
-              <p className="text-[12px] text-muted-foreground">
-                JPG, PNG or WebP · Max 2 MB
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isBusy}
-              onClick={() => fileInputRef.current?.click()}
-              className="h-9 rounded-[8px] px-3.5 text-[12.5px] font-semibold"
-            >
-              <Upload className="size-3.5" />
-              <span>
-                {uploadAvatarMutation.isPending
-                  ? "Uploading..."
-                  : "Change photo"}
-              </span>
-            </Button>
-
-            <Popover open={urlPopoverOpen} onOpenChange={setUrlPopoverOpen}>
-              <PopoverTrigger
-                disabled={isBusy}
-                className="inline-flex h-9 items-center gap-1 rounded-[8px] px-2 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-45"
-                title="Set image URL directly"
-              >
-                <Link2 className="size-3.5" />
-                <span>URL</span>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-72 p-3.5">
-                <form onSubmit={handleApplyImageUrl} className="space-y-2.5">
-                  <Label htmlFor="avatar-url" className="text-[12px]">
-                    Avatar image URL
-                  </Label>
-                  <Input
-                    id="avatar-url"
-                    type="url"
-                    placeholder="https://res.cloudinary.com/..."
-                    value={customImageUrl}
-                    onChange={(e) => setCustomImageUrl(e.target.value)}
-                    className="h-8 text-[12px]"
-                  />
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setUrlPopoverOpen(false)}
-                    >
-                      Cancel
-                    </Button>
-                    <Button type="submit" size="sm" disabled={isBusy}>
-                      Apply
-                    </Button>
-                  </div>
-                </form>
-              </PopoverContent>
-            </Popover>
-
-            <button
-              type="button"
-              disabled={!user?.image || isBusy}
-              onClick={handleRemovePhoto}
-              className="text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-destructive disabled:pointer-events-none disabled:opacity-40"
-            >
-              Remove
-            </button>
-          </div>
+                <button
+                  type="button"
+                  disabled={!user?.image || isBusy}
+                  onClick={handleRemovePhoto}
+                  className="text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-destructive disabled:pointer-events-none disabled:opacity-40"
+                >
+                  Remove
+                </button>
+              </>
+            }
+          />
         </section>
 
         {/* Account Details Form Card */}
