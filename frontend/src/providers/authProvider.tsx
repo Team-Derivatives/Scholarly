@@ -1,9 +1,19 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { createContext, type ReactNode, useContext } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useSyncExternalStore,
+} from "react";
 import { useGetME, useLogout } from "@/hooks/auth.hooks";
-import { getDevBypassUser, isDevAuthBypassEnabled } from "@/lib/authUtils";
+import {
+  getDevBypassUser,
+  getDevRoleOverride,
+  isDevAuthBypassEnabled,
+  subscribeDevRoleOverride,
+} from "@/lib/authUtils";
 import type { User, UserRole } from "@/types/auth.types";
 
 interface AuthContextType {
@@ -22,15 +32,27 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const devBypass = isDevAuthBypassEnabled();
-  const { data, isLoading, isFetching, isError, refetch } = useGetME(!devBypass);
+  const devRoleOverride = useSyncExternalStore(
+    subscribeDevRoleOverride,
+    getDevRoleOverride,
+    () => null,
+  );
+  const { data, isLoading, isFetching, isError, refetch } = useGetME(
+    !devBypass,
+  );
   const { mutate: logoutMutate, isPending: logoutPending } = useLogout();
 
-  const user = devBypass
-    ? (data?.data ?? getDevBypassUser(pathname))
-    : data?.data;
+  const user = devRoleOverride
+    ? data?.data
+      ? { ...data.data, role: devRoleOverride }
+      : getDevBypassUser(pathname, devRoleOverride)
+    : devBypass
+      ? (data?.data ?? getDevBypassUser(pathname))
+      : data?.data;
   const role = user?.role;
   const isAuthenticated = Boolean(user);
-  const isAuthLoading = devBypass ? false : isLoading || (isFetching && !user);
+  const isAuthLoading =
+    devBypass || devRoleOverride ? false : isLoading || (isFetching && !user);
 
   const logout = () => {
     logoutMutate();
@@ -43,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role,
         isAuthenticated,
         isLoading: isAuthLoading,
-        isError: devBypass ? false : isError,
+        isError: devBypass || devRoleOverride ? false : isError,
         refetch,
         logout,
         logoutPending,
