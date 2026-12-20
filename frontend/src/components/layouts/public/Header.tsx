@@ -1,19 +1,30 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Logo from "@/asset/svg/Logo";
 import { ThemeToggle } from "@/components/common";
+import { getCategoryCourseCount } from "@/components/modules/courses/course.utils";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { usePublicCategories } from "@/hooks/courses.hooks";
 import { getRoleDashboardUrl } from "@/lib/authUtils";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/authProvider";
 
 const NAV_ITEMS = [
-  { label: "Courses ▾", homeHref: "#courses", awayHref: "/courses" },
-  { label: "Features ▾", homeHref: "#features", awayHref: "/#features" },
+  { label: "Features", homeHref: "#features", awayHref: "/#features" },
   { label: "Verify Certificate", homeHref: "#verify", awayHref: "/#verify" },
   { label: "Pricing", homeHref: "#pricing", awayHref: "/#pricing" },
   { label: "About", homeHref: "#about", awayHref: "/about-us" },
@@ -24,11 +35,22 @@ export function Header() {
   const { isAuthenticated, role } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const categoriesQuery = usePublicCategories();
+  const categories = useMemo(
+    () => categoriesQuery.data?.data ?? [],
+    [categoriesQuery.data],
+  );
+  const totalCourses = useMemo(
+    () => categories.reduce((sum, cat) => sum + getCategoryCourseCount(cat), 0),
+    [categories],
+  );
+
   const isHome = pathname === "/";
+  const isCoursesActive = pathname.startsWith("/courses");
   const dashboardUrl = getRoleDashboardUrl(role);
 
   return (
-    <header className="sticky top-0 z-40 h-[76px] w-full bg-background/95 backdrop-blur-xs">
+    <header className="sticky top-0 z-40 h-[76px] w-full border-b border-border/60 bg-background/95 backdrop-blur-xs">
       <motion.div
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -51,6 +73,59 @@ export function Header() {
             aria-label="Primary navigation"
             className="hidden items-center gap-7 text-[13px] font-medium text-muted-foreground lg:flex"
           >
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-1 whitespace-nowrap outline-none transition-colors hover:text-foreground",
+                  isCoursesActive && "font-semibold text-primary",
+                )}
+              >
+                <span>Courses</span>
+                <ChevronDown className="size-3.5" aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" sideOffset={10} className="w-64 p-1.5">
+                <DropdownMenuItem
+                  render={<Link href="/courses" />}
+                  className="flex cursor-pointer items-center justify-between px-2.5 py-2 font-medium"
+                >
+                  <span>All Courses</span>
+                  {totalCourses > 0 ? (
+                    <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                      {totalCourses}
+                    </span>
+                  ) : null}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="px-2.5 py-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                    Categories
+                  </DropdownMenuLabel>
+                  {categoriesQuery.isLoading ? (
+                    <p className="px-2.5 py-2 text-[12.5px] text-muted-foreground">
+                      Loading categories...
+                    </p>
+                  ) : categories.length === 0 ? (
+                    <p className="px-2.5 py-2 text-[12.5px] text-muted-foreground">
+                      No categories available
+                    </p>
+                  ) : (
+                    categories.map((cat) => (
+                      <DropdownMenuItem
+                        key={cat.id}
+                        render={<Link href={`/courses?categoryId=${cat.id}`} />}
+                        className="flex cursor-pointer items-center justify-between gap-2 px-2.5 py-2"
+                      >
+                        <span className="truncate">{cat.name}</span>
+                        <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
+                          {getCategoryCourseCount(cat)}
+                        </span>
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             {NAV_ITEMS.map((item) => (
               <Link
                 key={item.label}
@@ -114,6 +189,36 @@ export function Header() {
             aria-label="Mobile navigation"
             className="flex flex-col gap-3 text-sm font-medium text-muted-foreground"
           >
+            <div className="flex flex-col gap-2">
+              <Link
+                href="/courses"
+                onClick={() => setMobileOpen(false)}
+                className={cn(
+                  "py-1 transition-colors hover:text-foreground",
+                  isCoursesActive && "font-semibold text-primary",
+                )}
+              >
+                All Courses
+              </Link>
+              {categories.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5 pb-1">
+                  {categories.map((cat) => (
+                    <Link
+                      key={cat.id}
+                      href={`/courses?categoryId=${cat.id}`}
+                      onClick={() => setMobileOpen(false)}
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-[12px] font-medium text-foreground transition-colors hover:border-primary/40"
+                    >
+                      <span>{cat.name}</span>
+                      <span className="font-mono text-[10px] text-muted-foreground">
+                        {getCategoryCourseCount(cat)}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
             {NAV_ITEMS.map((item) => (
               <Link
                 key={item.label}

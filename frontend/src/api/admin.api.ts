@@ -378,13 +378,25 @@ export const getSignedUploadParams = async (
   });
 };
 
+export interface CloudinaryUploadOptions {
+  onProgress?: (percent: number) => void;
+  signal?: AbortSignal;
+}
+
 export const uploadFileToCloudinary = async (
   file: File,
   signed: SignedUploadResponse,
+  options?: CloudinaryUploadOptions,
 ): Promise<string> => {
+  const resourceType =
+    file.type.startsWith("video/")
+      ? "video"
+      : file.type.startsWith("image/")
+        ? "image"
+        : "raw";
   const endpoint =
     signed.uploadUrl ||
-    `https://api.cloudinary.com/v1_1/${signed.cloudName}/image/upload`;
+    `https://api.cloudinary.com/v1_1/${signed.cloudName}/${resourceType}/upload`;
 
   const formData = new FormData();
   formData.append("file", file);
@@ -394,19 +406,61 @@ export const uploadFileToCloudinary = async (
   if (signed.folder) formData.append("folder", signed.folder);
   if (signed.publicId) formData.append("public_id", signed.publicId);
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    body: formData,
+  return new Promise<string>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", endpoint);
+
+    const onAbort = () => {
+      xhr.abort();
+      reject(new DOMException("Upload cancelled", "AbortError"));
+    };
+
+    if (options?.signal) {
+      if (options.signal.aborted) {
+        reject(new DOMException("Upload cancelled", "AbortError"));
+        return;
+      }
+      options.signal.addEventListener("abort", onAbort, { once: true });
+    }
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && options?.onProgress) {
+        const percent = Math.min(
+          100,
+          Math.max(0, Math.round((event.loaded / event.total) * 100)),
+        );
+        options.onProgress(percent);
+      }
+    };
+
+    xhr.onload = () => {
+      options?.signal?.removeEventListener("abort", onAbort);
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(new Error(`Upload failed with status ${xhr.status}`));
+        return;
+      }
+      try {
+        const data = JSON.parse(xhr.responseText) as {
+          secure_url?: string;
+          url?: string;
+        };
+        const secureUrl = data.secure_url || data.url;
+        if (!secureUrl) {
+          reject(new Error("Upload response did not include a file URL."));
+          return;
+        }
+        options?.onProgress?.(100);
+        resolve(secureUrl);
+      } catch {
+        reject(new Error("Invalid response from upload server."));
+      }
+    };
+
+    xhr.onerror = () => {
+      options?.signal?.removeEventListener("abort", onAbort);
+      reject(new Error("Network error while uploading file."));
+    };
+
+    xhr.send(formData);
   });
-
-  if (!response.ok) {
-    throw new Error(`Upload failed with status ${response.status}`);
-  }
-
-  const data = (await response.json()) as { secure_url?: string; url?: string };
-  const secureUrl = data.secure_url || data.url;
-  if (!secureUrl) {
-    throw new Error("Upload response did not include a file URL.");
-  }
-  return secureUrl;
 };
