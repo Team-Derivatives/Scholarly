@@ -21,21 +21,67 @@ export function isDevMockDataEnabled(): boolean {
   );
 }
 
+export const DEV_ROLE_COOKIE = "dev_role_override";
+const DEV_ROLE_EVENT = "scholarly-dev-role-change";
+
+export function parseDevRole(raw?: string | null): UserRole | null {
+  const upper = raw?.trim().toUpperCase();
+  if (upper === "ADMIN" || upper === "INSTRUCTOR" || upper === "STUDENT") {
+    return upper;
+  }
+  return null;
+}
+
+export function getDevRoleOverride(): UserRole | null {
+  if (process.env.NODE_ENV === "production" || typeof document === "undefined") {
+    return null;
+  }
+  const match = document.cookie.match(/(?:^|;\s*)dev_role_override=([^;]*)/);
+  return parseDevRole(match ? decodeURIComponent(match[1]) : null);
+}
+
+export function setDevRoleOverride(role: UserRole | null): void {
+  if (process.env.NODE_ENV === "production" || typeof document === "undefined") {
+    return;
+  }
+  if (role) {
+    document.cookie = `${DEV_ROLE_COOKIE}=${encodeURIComponent(role)}; path=/; max-age=86400; SameSite=Lax`;
+  } else {
+    document.cookie = `${DEV_ROLE_COOKIE}=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT;`;
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(DEV_ROLE_EVENT));
+  }
+}
+
+export function subscribeDevRoleOverride(callback: () => void): () => void {
+  if (process.env.NODE_ENV === "production" || typeof window === "undefined") {
+    return () => {};
+  }
+  window.addEventListener(DEV_ROLE_EVENT, callback);
+  return () => window.removeEventListener(DEV_ROLE_EVENT, callback);
+}
+
 /**
- * Returns a stub user whose role matches the active dashboard prefix (or
- * NEXT_PUBLIC_DEV_AUTH_ROLE, defaulting to ADMIN).
+ * Returns a stub user whose role matches overrideRole, the active dashboard prefix,
+ * or NEXT_PUBLIC_DEV_AUTH_ROLE (defaulting to ADMIN).
  */
-export function getDevBypassUser(pathname?: string | null): User {
+export function getDevBypassUser(
+  pathname?: string | null,
+  overrideRole?: UserRole | null,
+): User {
   let role: UserRole = "ADMIN";
-  if (pathname?.startsWith("/instructor")) {
+  if (overrideRole) {
+    role = overrideRole;
+  } else if (pathname?.startsWith("/instructor")) {
     role = "INSTRUCTOR";
   } else if (pathname?.startsWith("/student")) {
     role = "STUDENT";
   } else if (pathname?.startsWith("/admin")) {
     role = "ADMIN";
   } else {
-    const envRole = process.env.NEXT_PUBLIC_DEV_AUTH_ROLE?.toUpperCase();
-    if (envRole === "INSTRUCTOR" || envRole === "STUDENT" || envRole === "ADMIN") {
+    const envRole = parseDevRole(process.env.NEXT_PUBLIC_DEV_AUTH_ROLE);
+    if (envRole) {
       role = envRole;
     }
   }
