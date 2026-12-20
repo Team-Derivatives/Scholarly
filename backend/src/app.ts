@@ -4,18 +4,18 @@ import type { Application, Request, Response, NextFunction } from "express";
 import express from "express";
 import helmet from "helmet";
 import httpStatus from "http-status";
-import config from "./app/config";
+import config from "./app/config/index.js";
 // import { globalRateLimiter } from "./app/middlewares/rateLimiter";
 // import { getBkashIdToken } from "./app/lib/bkash";
-import { globalErrorHandler } from "./app/middlewares/globalErrorHandler";
-import { notFound } from "./app/middlewares/notFound";
+import { globalErrorHandler } from "./app/middlewares/globalErrorHandler.js";
+import { notFound } from "./app/middlewares/notFound.js";
 // import { requestContextMiddleware } from "./app/middlewares/requestContext";
 // import { AuthRoutes } from "./app/modules/auth/auth.route";
-import categoryRoutes from "./modules/category/category.route";
-import authRoutes from "./modules/routes/auth.routes";
-import courseRoutes from "./modules/course/course.route";
-import curriculumRoutes from "./modules/curriculum/curriculum.route";
-import uploadRoutes from "./modules/upload/upload.route";
+import categoryRoutes from "./modules/category/category.route.js";
+import authRoutes from "./modules/routes/auth.routes.js";
+import courseRoutes from "./modules/course/course.route.js";
+import curriculumRoutes from "./modules/curriculum/curriculum.route.js";
+import uploadRoutes from "./modules/upload/upload.route.js";
 
 
 const app: Application = express();

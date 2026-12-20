@@ -1,8 +1,8 @@
 // src/server.ts
-import app from "./app";
-import config from "./app/config";
+import app from "./app.js";
+import config from "./app/config/index.js";
 // import { transporter } from "./app/lib/nodemailer";
-import { prisma } from "@/src/app/lib/prisma";
+import { prisma } from "./app/lib/prisma.js";
 // import { redisClient } from "./app/lib/redis";
 
 const PORT = config.port;
