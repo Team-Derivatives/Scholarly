@@ -27,6 +27,7 @@ import {
   decodeJwtPayload,
   resolvePostAuthUrl,
   syncClientAuthCookie,
+  syncClientRefreshToken,
 } from "@/lib/authUtils";
 import { LoginZodSchema } from "@/validation";
 
@@ -71,6 +72,9 @@ function LoginFormInner() {
                 token,
                 rememberMe ? FOURTEEN_DAYS_SECONDS : 86400,
               );
+            }
+            if (res?.data?.refreshToken) {
+              syncClientRefreshToken(res.data.refreshToken);
             }
 
             let tokenRole =

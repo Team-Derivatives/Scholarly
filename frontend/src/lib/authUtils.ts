@@ -89,6 +89,8 @@ export function decodeJwtPayload(token?: string | null): JWTPayload | null {
   }
 }
 
+const REFRESH_TOKEN_STORAGE_KEY = "refreshToken";
+
 /**
  * Synchronizes accessToken to document.cookie on the frontend domain so
  * Next.js proxy.ts detects the session across cross-origin deployments.
@@ -104,10 +106,36 @@ export function syncClientAuthCookie(
   document.cookie = `accessToken=${encodeURIComponent(token)}; path=/; max-age=${maxAgeSeconds}; SameSite=Lax${secureFlag}`;
 }
 
+export function syncClientRefreshToken(token?: string | null) {
+  if (typeof window === "undefined" || !token) return;
+  try {
+    window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, token);
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+export function getClientRefreshToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function clearClientAuthCookie() {
-  if (typeof document === "undefined") return;
-  document.cookie =
-    "accessToken=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
+  if (typeof document !== "undefined") {
+    document.cookie =
+      "accessToken=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
+  }
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
+    } catch {
+      // Ignore storage access errors
+    }
+  }
 }
 
 export function getClientAuthToken(): string | null {

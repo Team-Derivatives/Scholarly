@@ -16,6 +16,7 @@ import {
 import {
   clearClientAuthCookie,
   syncClientAuthCookie,
+  syncClientRefreshToken,
 } from "@/lib/authUtils";
 import type {
   ForgotPasswordPayload,
@@ -82,6 +83,7 @@ export const useVerifyEmailOtp = () => {
     onSuccess: (res) => {
       const token = res?.data?.accessToken;
       if (token) syncClientAuthCookie(token);
+      if (res?.data?.refreshToken) syncClientRefreshToken(res.data.refreshToken);
       if (res?.data?.user) {
         queryClient.setQueryData(["user"], {
           success: true,
@@ -110,6 +112,7 @@ export const useGoogleLogin = () => {
     onSuccess: (res) => {
       const token = res?.data?.accessToken;
       if (token) syncClientAuthCookie(token);
+      if (res?.data?.refreshToken) syncClientRefreshToken(res.data.refreshToken);
       queryClient.invalidateQueries({ queryKey: ["user"] });
       toast.success("Signed In with Google", {
         description: "Welcome to Scholarly.",
