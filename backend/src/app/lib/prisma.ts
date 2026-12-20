@@ -1,9 +1,9 @@
 // src/lib/prisma.ts
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
-import config from "../../app/config";
+import config from "../config/index.js";
 import "dotenv/config";
-import { PrismaClient } from "@/generated/prisma/client";
+import { PrismaClient } from "../../../generated/prisma/client.js";
 
 const connectionString = config.database_url;
 
