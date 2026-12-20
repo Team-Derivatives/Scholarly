@@ -100,6 +100,17 @@ export const courseIdParamSchema = z.object({
 	courseId: z.uuid("Invalid course ID"),
 });
 
+const learningOutcomesSchema = z
+	.array(
+		z
+			.string()
+			.trim()
+			.min(1, "Learning outcome cannot be empty")
+			.max(200, "Learning outcome cannot exceed 200 characters"),
+	)
+	.max(20, "Cannot exceed 20 learning outcomes")
+	.optional();
+
 export const createCourseSchema = z.object({
 	title: z
 		.string()
@@ -117,6 +128,7 @@ export const createCourseSchema = z.object({
 		.finite("Price must be a finite number")
 		.min(0, "Price must be a non-negative number")
 		.default(0),
+	learningOutcomes: learningOutcomesSchema,
 });
 
 export const updateCourseSchema = z
@@ -139,6 +151,7 @@ export const updateCourseSchema = z
 			.finite("Price must be a finite number")
 			.min(0, "Price must be a non-negative number")
 			.optional(),
+		learningOutcomes: learningOutcomesSchema,
 	})
 	.refine(
 		(data) =>
@@ -146,7 +159,8 @@ export const updateCourseSchema = z
 			data.categoryId !== undefined ||
 			data.description !== undefined ||
 			data.thumbnail !== undefined ||
-			data.price !== undefined,
+			data.price !== undefined ||
+			data.learningOutcomes !== undefined,
 		{
 			message: "At least one field must be provided to update the course",
 		},

@@ -397,7 +397,13 @@ const getCourseBySlugOrId = async (slugOrId: string, user?: CourseActor) => {
 				select: { id: true, name: true },
 			},
 			instructor: {
-				select: { id: true, name: true, image: true },
+				select: {
+					id: true,
+					name: true,
+					image: true,
+					headline: true,
+					bio: true,
+				},
 			},
 			_count: {
 				select: {
@@ -441,6 +447,7 @@ const getCourseBySlugOrId = async (slugOrId: string, user?: CourseActor) => {
 								duration: true,
 								orderIndex: true,
 								isPublished: true,
+								isPreview: true,
 							},
 						}
 					: {
@@ -451,6 +458,8 @@ const getCourseBySlugOrId = async (slugOrId: string, user?: CourseActor) => {
 								title: true,
 								duration: true,
 								orderIndex: true,
+								isPreview: true,
+								videoUrl: true,
 							},
 						},
 			},
@@ -473,6 +482,18 @@ const getCourseBySlugOrId = async (slugOrId: string, user?: CourseActor) => {
 
 	const studentsCount = Number(studentRows[0]?.studentsCount ?? 0);
 
+	const formattedModules = isOwnerOrAdmin
+		? modules
+		: modules.map((mod) => ({
+				...mod,
+				lessons: mod.lessons.map((lesson) => {
+					const { videoUrl, ...rest } = lesson as typeof lesson & {
+						videoUrl?: string | null;
+					};
+					return lesson.isPreview ? { ...rest, videoUrl } : rest;
+				}),
+			}));
+
 	return {
 		...course,
 		instructor: {
@@ -480,7 +501,7 @@ const getCourseBySlugOrId = async (slugOrId: string, user?: CourseActor) => {
 			coursesCount,
 			studentsCount,
 		},
-		modules,
+		modules: formattedModules,
 	};
 };
 
@@ -521,6 +542,9 @@ const createCourse = async (
 					}),
 					...(payload.thumbnail !== undefined && {
 						thumbnail: payload.thumbnail,
+					}),
+					...(payload.learningOutcomes !== undefined && {
+						learningOutcomes: payload.learningOutcomes,
 					}),
 				},
 				include: {
@@ -586,6 +610,9 @@ const updateCourse = async (
 			}),
 			...(payload.price !== undefined && {
 				price: new Prisma.Decimal(payload.price),
+			}),
+			...(payload.learningOutcomes !== undefined && {
+				learningOutcomes: payload.learningOutcomes,
 			}),
 		},
 		include: {

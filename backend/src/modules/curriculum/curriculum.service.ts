@@ -77,7 +77,7 @@ const listCourseModules = async (courseId: string, user?: CourseActor) => {
 		throw new AppError(httpStatus.NOT_FOUND, "Course not found");
 	}
 
-	return prisma.module.findMany({
+	const publicModules = await prisma.module.findMany({
 		where: { courseId },
 		orderBy: { orderIndex: "asc" },
 		select: {
@@ -95,10 +95,19 @@ const listCourseModules = async (courseId: string, user?: CourseActor) => {
 					title: true,
 					duration: true,
 					orderIndex: true,
+					isPreview: true,
+					videoUrl: true,
 				},
 			},
 		},
 	});
+
+	return publicModules.map((mod) => ({
+		...mod,
+		lessons: mod.lessons.map(({ videoUrl, ...rest }) =>
+			rest.isPreview ? { ...rest, videoUrl } : rest,
+		),
+	}));
 };
 
 const updateModule = async (
@@ -200,6 +209,7 @@ const verifyLessonReadAccess = async (lessonId: string, user: CourseActor) => {
 					course: {
 						select: {
 							instructorId: true,
+							status: true,
 						},
 					},
 				},
@@ -222,20 +232,25 @@ const verifyLessonReadAccess = async (lessonId: string, user: CourseActor) => {
 			);
 		}
 
-		const enrollment = await prisma.enrollment.findFirst({
-			where: {
-				studentId: user.id,
-				courseId: lesson.module.courseId,
-				status: { in: ["ACTIVE", "COMPLETED"] },
-			},
-			select: { id: true },
-		});
+		const isFreePreview =
+			lesson.isPreview && lesson.module.course.status === "PUBLISHED";
 
-		if (!enrollment) {
-			throw new AppError(
-				httpStatus.FORBIDDEN,
-				"You must be enrolled in this course to access this lesson",
-			);
+		if (!isFreePreview) {
+			const enrollment = await prisma.enrollment.findFirst({
+				where: {
+					studentId: user.id,
+					courseId: lesson.module.courseId,
+					status: { in: ["ACTIVE", "COMPLETED"] },
+				},
+				select: { id: true },
+			});
+
+			if (!enrollment) {
+				throw new AppError(
+					httpStatus.FORBIDDEN,
+					"You must be enrolled in this course to access this lesson",
+				);
+			}
 		}
 	}
 
@@ -278,6 +293,7 @@ const createLesson = async (
 			...(payload.isPublished !== undefined && {
 				isPublished: payload.isPublished,
 			}),
+			isPreview: payload.isPreview ?? false,
 		},
 	});
 
@@ -332,6 +348,9 @@ const updateLesson = async (
 			...(payload.duration !== undefined && { duration: payload.duration }),
 			...(payload.isPublished !== undefined && {
 				isPublished: payload.isPublished,
+			}),
+			...(payload.isPreview !== undefined && {
+				isPreview: payload.isPreview,
 			}),
 		},
 	});
