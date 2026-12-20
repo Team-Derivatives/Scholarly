@@ -8,9 +8,13 @@ import type { AuthenticatedRequest } from "../auth/auth.middleware.js";
 import { CurriculumService } from "./curriculum.service.js";
 import {
 	courseIdParamSchema,
+	type CreateLessonInput,
 	type CreateModuleInput,
+	lessonIdParamSchema,
 	moduleIdParamSchema,
+	type ReorderLessonsInput,
 	type ReorderModulesInput,
+	type UpdateLessonInput,
 	type UpdateModuleInput,
 } from "./curriculum.validation.js";
 
@@ -129,10 +133,112 @@ const deleteModuleController = catchAsync(
 	},
 );
 
+const createLessonController = catchAsync(
+	async (req: Request, res: Response) => {
+		const actor = getActor(req);
+		const { moduleId } = await parseInput(moduleIdParamSchema, req.params);
+		const result = await CurriculumService.createLesson(
+			moduleId,
+			actor,
+			req.body as CreateLessonInput,
+		);
+
+		sendResponse(res, {
+			statusCode: httpStatus.CREATED,
+			message: "Lesson created successfully",
+			data: result,
+		});
+	},
+);
+
+const getLessonByIdController = catchAsync(
+	async (req: Request, res: Response) => {
+		const actor = getActor(req);
+		const { lessonId } = await parseInput(lessonIdParamSchema, req.params);
+		const result = await CurriculumService.getLessonById(lessonId, actor);
+
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			message: "Lesson retrieved successfully",
+			data: result,
+		});
+	},
+);
+
+const updateLessonController = catchAsync(
+	async (req: Request, res: Response) => {
+		const actor = getActor(req);
+		const { lessonId } = await parseInput(lessonIdParamSchema, req.params);
+		const result = await CurriculumService.updateLesson(
+			lessonId,
+			actor,
+			req.body as UpdateLessonInput,
+		);
+
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			message: "Lesson updated successfully",
+			data: result,
+		});
+	},
+);
+
+const reorderLessonsController = catchAsync(
+	async (req: Request, res: Response) => {
+		const actor = getActor(req);
+		const { moduleId } = await parseInput(moduleIdParamSchema, req.params);
+		const result = await CurriculumService.reorderLessons(
+			moduleId,
+			actor,
+			req.body as ReorderLessonsInput,
+		);
+
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			message: "Lessons reordered successfully",
+			data: result,
+		});
+	},
+);
+
+const deleteLessonController = catchAsync(
+	async (req: Request, res: Response) => {
+		const actor = getActor(req);
+		const { lessonId } = await parseInput(lessonIdParamSchema, req.params);
+		const result = await CurriculumService.deleteLesson(lessonId, actor);
+
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			message: "Lesson deleted successfully",
+			data: result,
+		});
+	},
+);
+
+const getLessonSummaryController = catchAsync(
+	async (req: Request, res: Response) => {
+		const actor = getActor(req);
+		const { lessonId } = await parseInput(lessonIdParamSchema, req.params);
+		const result = await CurriculumService.getLessonSummary(lessonId, actor);
+
+		sendResponse(res, {
+			statusCode: httpStatus.OK,
+			message: "Lesson summary retrieved successfully",
+			data: result,
+		});
+	},
+);
+
 export const CurriculumController = {
 	createModuleController,
 	listCourseModulesController,
 	updateModuleController,
 	reorderModulesController,
 	deleteModuleController,
+	createLessonController,
+	getLessonByIdController,
+	updateLessonController,
+	reorderLessonsController,
+	deleteLessonController,
+	getLessonSummaryController,
 };

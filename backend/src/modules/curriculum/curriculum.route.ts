@@ -5,8 +5,11 @@ import { authorize } from "../../middlewares/role.middleware.js";
 import { CurriculumController } from "./curriculum.controller.js";
 import { optionalAuth } from "./curriculum.middleware.js";
 import {
+	createLessonSchema,
 	createModuleSchema,
+	reorderLessonsSchema,
 	reorderModulesSchema,
+	updateLessonSchema,
 	updateModuleSchema,
 } from "./curriculum.validation.js";
 
@@ -48,6 +51,50 @@ router.delete(
 	checkAuth(),
 	authorize("INSTRUCTOR", "ADMIN"),
 	CurriculumController.deleteModuleController,
+);
+
+// Lesson & Summary endpoints
+router.post(
+	"/modules/:moduleId/lessons",
+	checkAuth(),
+	authorize("INSTRUCTOR", "ADMIN"),
+	validateRequest(createLessonSchema),
+	CurriculumController.createLessonController,
+);
+
+router.patch(
+	"/modules/:moduleId/lessons/reorder",
+	checkAuth(),
+	authorize("INSTRUCTOR", "ADMIN"),
+	validateRequest(reorderLessonsSchema),
+	CurriculumController.reorderLessonsController,
+);
+
+router.get(
+	"/lessons/:lessonId",
+	checkAuth(),
+	CurriculumController.getLessonByIdController,
+);
+
+router.patch(
+	"/lessons/:lessonId",
+	checkAuth(),
+	authorize("INSTRUCTOR", "ADMIN"),
+	validateRequest(updateLessonSchema),
+	CurriculumController.updateLessonController,
+);
+
+router.delete(
+	"/lessons/:lessonId",
+	checkAuth(),
+	authorize("INSTRUCTOR", "ADMIN"),
+	CurriculumController.deleteLessonController,
+);
+
+router.get(
+	"/lessons/:lessonId/summary",
+	checkAuth(),
+	CurriculumController.getLessonSummaryController,
 );
 
 export const CurriculumRoutes = router;
