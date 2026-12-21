@@ -1,6 +1,7 @@
 import httpStatus from "http-status";
 import { prisma } from "../../app/lib/prisma.js";
 import { AppError } from "../../app/utils/AppError.js";
+import { invalidateCourseListCache } from "../course/course.cache.js";
 import {
 	type CourseActor,
 	verifyCourseOwnership,
@@ -76,7 +77,7 @@ const listCourseModules = async (courseId: string, user?: CourseActor) => {
 		throw new AppError(httpStatus.NOT_FOUND, "Course not found");
 	}
 
-	return prisma.module.findMany({
+	const publicModules = await prisma.module.findMany({
 		where: { courseId },
 		orderBy: { orderIndex: "asc" },
 		select: {
@@ -94,10 +95,19 @@ const listCourseModules = async (courseId: string, user?: CourseActor) => {
 					title: true,
 					duration: true,
 					orderIndex: true,
+					isPreview: true,
+					videoUrl: true,
 				},
 			},
 		},
 	});
+
+	return publicModules.map((mod) => ({
+		...mod,
+		lessons: mod.lessons.map(({ videoUrl, ...rest }) =>
+			rest.isPreview ? { ...rest, videoUrl } : rest,
+		),
+	}));
 };
 
 const updateModule = async (
@@ -180,9 +190,13 @@ const deleteModule = async (moduleId: string, user: CourseActor) => {
 
 	await verifyCourseOwnership(existing.courseId, user);
 
-	return prisma.module.delete({
+	const deleted = await prisma.module.delete({
 		where: { id: moduleId },
 	});
+
+	await invalidateCourseListCache();
+
+	return deleted;
 };
 
 const verifyLessonReadAccess = async (lessonId: string, user: CourseActor) => {
@@ -195,6 +209,7 @@ const verifyLessonReadAccess = async (lessonId: string, user: CourseActor) => {
 					course: {
 						select: {
 							instructorId: true,
+							status: true,
 						},
 					},
 				},
@@ -217,20 +232,25 @@ const verifyLessonReadAccess = async (lessonId: string, user: CourseActor) => {
 			);
 		}
 
-		const enrollment = await prisma.enrollment.findFirst({
-			where: {
-				studentId: user.id,
-				courseId: lesson.module.courseId,
-				status: { in: ["ACTIVE", "COMPLETED"] },
-			},
-			select: { id: true },
-		});
+		const isFreePreview =
+			lesson.isPreview && lesson.module.course.status === "PUBLISHED";
 
-		if (!enrollment) {
-			throw new AppError(
-				httpStatus.FORBIDDEN,
-				"You must be enrolled in this course to access this lesson",
-			);
+		if (!isFreePreview) {
+			const enrollment = await prisma.enrollment.findFirst({
+				where: {
+					studentId: user.id,
+					courseId: lesson.module.courseId,
+					status: { in: ["ACTIVE", "COMPLETED"] },
+				},
+				select: { id: true },
+			});
+
+			if (!enrollment) {
+				throw new AppError(
+					httpStatus.FORBIDDEN,
+					"You must be enrolled in this course to access this lesson",
+				);
+			}
 		}
 	}
 
@@ -262,7 +282,7 @@ const createLesson = async (
 		orderIndex = (maxResult._max.orderIndex ?? 0) + 1;
 	}
 
-	return prisma.lesson.create({
+	const created = await prisma.lesson.create({
 		data: {
 			moduleId,
 			title: payload.title,
@@ -273,8 +293,13 @@ const createLesson = async (
 			...(payload.isPublished !== undefined && {
 				isPublished: payload.isPublished,
 			}),
+			isPreview: payload.isPreview ?? false,
 		},
 	});
+
+	await invalidateCourseListCache();
+
+	return created;
 };
 
 const getLessonById = async (lessonId: string, user: CourseActor) => {
@@ -314,7 +339,7 @@ const updateLesson = async (
 
 	await verifyCourseOwnership(existing.module.courseId, user);
 
-	return prisma.lesson.update({
+	const updated = await prisma.lesson.update({
 		where: { id: lessonId },
 		data: {
 			...(payload.title !== undefined && { title: payload.title }),
@@ -324,8 +349,15 @@ const updateLesson = async (
 			...(payload.isPublished !== undefined && {
 				isPublished: payload.isPublished,
 			}),
+			...(payload.isPreview !== undefined && {
+				isPreview: payload.isPreview,
+			}),
 		},
 	});
+
+	await invalidateCourseListCache();
+
+	return updated;
 };
 
 const reorderLessons = async (
@@ -392,9 +424,13 @@ const deleteLesson = async (lessonId: string, user: CourseActor) => {
 
 	await verifyCourseOwnership(existing.module.courseId, user);
 
-	return prisma.lesson.delete({
+	const deleted = await prisma.lesson.delete({
 		where: { id: lessonId },
 	});
+
+	await invalidateCourseListCache();
+
+	return deleted;
 };
 
 const getLessonSummary = async (lessonId: string, user: CourseActor) => {

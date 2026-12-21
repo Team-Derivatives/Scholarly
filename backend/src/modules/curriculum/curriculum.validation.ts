@@ -83,6 +83,7 @@ export const createLessonSchema = z.object({
 		.url("videoUrl must be a valid URL")
 		.max(500, "videoUrl cannot exceed 500 characters")
 		.optional(),
+	// Lesson duration in seconds
 	duration: z
 		.number({ message: "duration must be an integer" })
 		.int("duration must be an integer")
@@ -94,6 +95,7 @@ export const createLessonSchema = z.object({
 		.min(0, "orderIndex must be non-negative")
 		.optional(),
 	isPublished: z.boolean().optional(),
+	isPreview: z.boolean().optional().default(false),
 });
 
 export const updateLessonSchema = z
@@ -110,6 +112,7 @@ export const updateLessonSchema = z
 			.max(500, "videoUrl cannot exceed 500 characters")
 			.nullable()
 			.optional(),
+		// Lesson duration in seconds
 		duration: z
 			.number({ message: "duration must be an integer" })
 			.int("duration must be an integer")
@@ -117,6 +120,7 @@ export const updateLessonSchema = z
 			.nullable()
 			.optional(),
 		isPublished: z.boolean().optional(),
+		isPreview: z.boolean().optional(),
 	})
 	.refine(
 		(data) =>
@@ -124,10 +128,11 @@ export const updateLessonSchema = z
 			data.content !== undefined ||
 			data.videoUrl !== undefined ||
 			data.duration !== undefined ||
-			data.isPublished !== undefined,
+			data.isPublished !== undefined ||
+			data.isPreview !== undefined,
 		{
 			message:
-				"At least one field (title, content, videoUrl, duration, or isPublished) must be provided",
+				"At least one field (title, content, videoUrl, duration, isPublished, or isPreview) must be provided",
 		},
 	);
 

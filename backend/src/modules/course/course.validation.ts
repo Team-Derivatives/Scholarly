@@ -28,6 +28,16 @@ const paginationLimitSchema = z.preprocess(
 		.default(10),
 );
 
+const publicListLimitSchema = z.preprocess(
+	(val) => (val === "" ? undefined : val),
+	z.coerce
+		.number({ message: "limit must be a valid number" })
+		.int("limit must be an integer")
+		.min(1, "limit must be at least 1")
+		.max(50, "limit cannot exceed 50")
+		.default(12),
+);
+
 export const listCoursesQuerySchema = z
 	.object({
 		categoryId: z.preprocess(
@@ -37,8 +47,25 @@ export const listCoursesQuerySchema = z
 		minPrice: optionalNonNegativeNumber("minPrice"),
 		maxPrice: optionalNonNegativeNumber("maxPrice"),
 		search: z.string().trim().optional(),
+		sortBy: z.preprocess(
+			(val) => (val === "" ? undefined : val),
+			z
+				.enum(["createdAt", "price", "title", "popularity"], {
+					message:
+						"sortBy must be one of: createdAt, price, title, popularity",
+				})
+				.default("createdAt"),
+		),
+		sortOrder: z.preprocess(
+			(val) => (val === "" ? undefined : val),
+			z
+				.enum(["asc", "desc"], {
+					message: "sortOrder must be asc or desc",
+				})
+				.default("desc"),
+		),
 		page: paginationPageSchema,
-		limit: paginationLimitSchema,
+		limit: publicListLimitSchema,
 	})
 	.refine(
 		(data) =>
@@ -56,6 +83,11 @@ export const instructorMyCoursesQuerySchema = z.object({
 		(val) => (val === "" ? undefined : val),
 		z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
 	),
+	categoryId: z.preprocess(
+		(val) => (val === "" ? undefined : val),
+		z.uuid("Invalid category ID").optional(),
+	),
+	search: z.string().trim().optional(),
 	page: paginationPageSchema,
 	limit: paginationLimitSchema,
 });
@@ -67,6 +99,17 @@ export const courseSlugOrIdParamSchema = z.object({
 export const courseIdParamSchema = z.object({
 	courseId: z.uuid("Invalid course ID"),
 });
+
+const learningOutcomesSchema = z
+	.array(
+		z
+			.string()
+			.trim()
+			.min(1, "Learning outcome cannot be empty")
+			.max(200, "Learning outcome cannot exceed 200 characters"),
+	)
+	.max(20, "Cannot exceed 20 learning outcomes")
+	.optional();
 
 export const createCourseSchema = z.object({
 	title: z
@@ -85,6 +128,7 @@ export const createCourseSchema = z.object({
 		.finite("Price must be a finite number")
 		.min(0, "Price must be a non-negative number")
 		.default(0),
+	learningOutcomes: learningOutcomesSchema,
 });
 
 export const updateCourseSchema = z
@@ -107,6 +151,7 @@ export const updateCourseSchema = z
 			.finite("Price must be a finite number")
 			.min(0, "Price must be a non-negative number")
 			.optional(),
+		learningOutcomes: learningOutcomesSchema,
 	})
 	.refine(
 		(data) =>
@@ -114,7 +159,8 @@ export const updateCourseSchema = z
 			data.categoryId !== undefined ||
 			data.description !== undefined ||
 			data.thumbnail !== undefined ||
-			data.price !== undefined,
+			data.price !== undefined ||
+			data.learningOutcomes !== undefined,
 		{
 			message: "At least one field must be provided to update the course",
 		},

@@ -38,6 +38,8 @@ const hashQuery = (query: ListCoursesQueryInput): string => {
 	const normalized: Record<string, string | number> = {
 		page: query.page,
 		limit: query.limit,
+		sortBy: query.sortBy,
+		sortOrder: query.sortOrder,
 	};
 
 	if (query.categoryId !== undefined) {
