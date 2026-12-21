@@ -144,13 +144,13 @@
 
 | CRUD | Method | Endpoint | Access | Request Body / Query | Behavior / Response |
 | --- | --- | --- | --- | --- | --- |
-| **Create** | `POST` | `/enrollments/free` | `STUDENT` | `{ courseId }` | Enrolls student in a `price: 0` course as `ACTIVE` (`201`) |
-| **Read** | `GET` | `/enrollments/my` | `STUDENT` | `?status=` | Lists student's enrollments + computed progress % (`200`) |
-| **Read** | `GET` | `/courses/:courseId/enrollments` | Owner / `ADMIN` | `?status=&search=&page=&limit=` | Lists enrolled students for a course (`200`) |
-| **Update** | `PATCH` | `/enrollments/:enrollmentId/status` | Owner / `ADMIN` | `{ status: "ACTIVE" | "COMPLETED" | "CANCELLED" }` | Updates enrollment status (`200`) |
-| **Read** | `GET` | `/courses/:courseId/learn` | Enrolled | — | Full curriculum tree + per-lesson `lesson_progress` (`200`) |
-| **Update** | `PUT` | `/lessons/:lessonId/progress` | Enrolled | `{ progressPercentage, isCompleted? }` | Upserts `lesson_progress`; marks `completedAt` and checks course completion (`200`) |
-| **Delete** | `DELETE` | `/enrollments/:enrollmentId` | Student / `ADMIN` | — | Cancels enrollment (`status: "CANCELLED"`) (`200`) |
+| **Create** | `POST` | `/enrollments/free` | `STUDENT` | `{ courseId (uuid) }` | Course must exist (`404`), be `PUBLISHED` & `price: 0` (`400` otherwise). `409` if already `ACTIVE`/`COMPLETED`; reactivates `CANCELLED`/`PENDING` to `ACTIVE` (`completedAt: null`) or creates `ACTIVE`; invalidates course list cache (`201`) |
+| **Read** | `GET` | `/enrollments/my` | `STUDENT` | `?status=PENDING|ACTIVE|COMPLETED|CANCELLED` | Lists student's enrollments (newest first) with `course { id, title, slug, thumbnail, instructor { id, name } }` & `progress { completedLessons, totalLessons, progressPercentage }` (published lessons only) (`200`) |
+| **Read** | `GET` | `/courses/:courseId/enrollments` | Owner / `ADMIN` | `?status=&search=&page=1&limit=20` (max `50`) | `search` on student `name`/`email`; returns `student { id, name, email, image }`, `status`, `enrolledAt`, `completedAt`, `progress`, & `meta` (`200`) |
+| **Update** | `PATCH` | `/enrollments/:enrollmentId/status` | Owner / `ADMIN` | `{ status: "ACTIVE" | "COMPLETED" | "CANCELLED" }` | Sets `completedAt` to now on `COMPLETED`, `null` on `ACTIVE`/`CANCELLED`; invalidates course list cache (`200`) |
+| **Read** | `GET` | `/courses/:courseId/learn` | Enrolled (`ACTIVE`/`COMPLETED`) / Owner / `ADMIN` | — | `404` if course missing, `403` otherwise; returns `course { id, title, slug }`, `modules` with published `lessons` (`id, title, duration, orderIndex, isPreview, progress`) & `summary { totalLessons, completedLessons, progressPercentage, resumeLessonId }` (`200`) |
+| **Update** | `PUT` | `/lessons/:lessonId/progress` | Enrolled `STUDENT` (`ACTIVE`/`COMPLETED`) | `{ progressPercentage (0-100), isCompleted? }` | Published lesson required (`404` otherwise, `403` if not enrolled). Upserts `lesson_progress` & `lastWatchedAt`; `100%` or `isCompleted: true` marks completed (keeps `completedAt` & `100%` unless `isCompleted: false`); syncs `Enrollment` `ACTIVE`↔`COMPLETED` in transaction; returns progress + `{ totalLessons, completedLessons, progressPercentage, courseCompleted }` (`200`) |
+| **Delete** | `DELETE` | `/enrollments/:enrollmentId` | Student (Owner) / `ADMIN` | — | Soft-cancels (`status: "CANCELLED"`); returns `200` even if already `CANCELLED`; invalidates course list cache (`200`) |
 
 ---
 
@@ -160,12 +160,12 @@
 
 | CRUD | Method | Endpoint | Access | Request Body / Query | Behavior / Response |
 | --- | --- | --- | --- | --- | --- |
-| **Create** | `POST` | `/courses/:courseId/attendance-sessions` | Owner | `{ lessonId?, title?, sessionDate, records?: [{ studentId, status }] }` | Creates `attendance_sessions` & bulk-inserts `attendance_records` (`201`) |
-| **Read** | `GET` | `/courses/:courseId/attendance-sessions` | Owner | `?from=&to=&lessonId=` | Lists sessions & student attendance summary (`200`) |
-| **Read** | `GET` | `/attendance-sessions/:sessionId` | Owner | — | Detailed session with all `attendance_records` (`200`) |
-| **Read** | `GET` | `/courses/:courseId/attendance/me` | Enrolled | — | Returns logged-in student's attendance records & rate (`200`) |
-| **Update** | `PATCH` | `/attendance-records/:recordId` | Owner | `{ status: "PRESENT" | "ABSENT" | "LATE" }` | Updates student attendance status (`200`) |
-| **Delete** | `DELETE` | `/attendance-sessions/:sessionId` | Owner | — | Deletes session & its records (`200`) |
+| **Create** | `POST` | `/courses/:courseId/attendance-sessions` | Course `INSTRUCTOR` only | `{ lessonId? (uuid), title? (max 255), sessionDate (ISO), records?: [{ studentId, status }] }` | `lessonId` must belong to `courseId` (`400`); unique `studentId`s with `ACTIVE`/`COMPLETED` enrollment (`400` listing invalid IDs). Creates session + full roster in `prisma.$transaction` (omitted enrolled students default to `ABSENT`) (`201`) |
+| **Read** | `GET` | `/courses/:courseId/attendance-sessions` | Course `INSTRUCTOR` / `ADMIN` | `?from=&to=&lessonId=&page=1&limit=20` (max `100`) | Newest `sessionDate` first; returns `{ sessions, studentSummary }` & `meta`. Each session has `lesson` & `counts { present, late, absent, total }`; `studentSummary` has `attendanceRate = (PRESENT + LATE) / total * 100` (1 decimal, `0` if `total = 0`) (`200`) |
+| **Read** | `GET` | `/attendance-sessions/:sessionId` | Course `INSTRUCTOR` / `ADMIN` | — | Returns session with `lesson` & `records` (`student { id, name, email, image }`) ordered by student `name` asc (`200`) |
+| **Read** | `GET` | `/courses/:courseId/attendance/me` | Enrolled `STUDENT` (`ACTIVE`/`COMPLETED`) | — | `404` if course missing, `403` if not enrolled; returns `records` (newest session first with `session` & `lesson`) & `summary { present, late, absent, total, attendanceRate }` (`200`) |
+| **Update** | `PATCH` | `/attendance-records/:recordId` | Course `INSTRUCTOR` only | `{ status: "PRESENT" | "ABSENT" | "LATE" }` | Updates `status` and sets `markedAt` to now (`200`) |
+| **Delete** | `DELETE` | `/attendance-sessions/:sessionId` | Course `INSTRUCTOR` only | — | Deletes session and cascades child `attendance_records` (`onDelete: Cascade`) (`200`) |
 
 ---
 
