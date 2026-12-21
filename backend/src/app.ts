@@ -16,6 +16,7 @@ import authRoutes from "./modules/routes/auth.routes.js";
 import courseRoutes from "./modules/course/course.route.js";
 import curriculumRoutes from "./modules/curriculum/curriculum.route.js";
 import enrollmentRoutes from "./modules/enrollment/enrollment.route.js";
+import progressRoutes from "./modules/progress/progress.route.js";
 import uploadRoutes from "./modules/upload/upload.route.js";
 
 
@@ -71,6 +72,7 @@ app.use("/api/v1/courses", courseRoutes);
 app.use("/api/v1", curriculumRoutes);
 app.use("/api/v1/uploads", uploadRoutes);
 app.use("/api/v1", enrollmentRoutes);
+app.use("/api/v1", progressRoutes);
 
 
 
