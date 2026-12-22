@@ -15,6 +15,7 @@ export interface PublicCourseLesson {
   orderIndex: number;
   isPublished?: boolean;
   isPreview?: boolean;
+  videoUrl?: string | null;
 }
 
 export interface PublicCourseModule {
@@ -31,6 +32,8 @@ export interface PublicCourseInstructor {
   image?: string | null;
   headline?: string | null;
   bio?: string | null;
+  coursesCount?: number;
+  studentsCount?: number;
   stats?: string | null;
 }
 
@@ -82,11 +85,36 @@ export interface PublicCoursesQueryParams {
   sortOrder?: "asc" | "desc";
 }
 
+export type EnrollmentStatus = "PENDING" | "ACTIVE" | "COMPLETED" | "CANCELLED";
+
+export interface EnrollmentProgress {
+  completedLessons: number;
+  totalLessons: number;
+  progressPercentage: number;
+}
+
+export interface StudentEnrollmentCourse {
+  id: string;
+  title: string;
+  slug: string;
+  thumbnail?: string | null;
+  price?: number | string | null;
+  instructor?: {
+    id: string;
+    name: string;
+  } | null;
+}
+
 export interface StudentEnrollment {
   id: string;
+  studentId?: string;
   courseId: string;
-  status: "PENDING" | "ACTIVE" | "COMPLETED" | "CANCELLED";
+  status: EnrollmentStatus;
+  enrolledAt?: string;
+  completedAt?: string | null;
+  progress?: EnrollmentProgress;
   progressPercentage?: number;
+  course?: StudentEnrollmentCourse;
 }
 
 export type PaymentGateway = "stripe" | "sslcommerz" | "bkash";

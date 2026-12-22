@@ -1,11 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { AUTH_ROUTES } from "@/constants/roles";
 import {
-  DEV_ROLE_COOKIE,
   decodeJwtPayload,
   getRoleDashboardUrl,
-  isDevAuthBypassEnabled,
-  parseDevRole,
   resolvePostAuthUrl,
 } from "@/lib/authUtils";
 
@@ -18,15 +15,6 @@ const ROLE_PREFIX_MAP: Array<{ prefix: string; role: string }> = [
 ];
 
 export function proxy(request: NextRequest) {
-  if (isDevAuthBypassEnabled()) {
-    return NextResponse.next();
-  }
-
-  const devOverrideRole =
-    process.env.NODE_ENV !== "production"
-      ? parseDevRole(request.cookies.get(DEV_ROLE_COOKIE)?.value)
-      : null;
-
   const { pathname, search } = request.nextUrl;
   const token = request.cookies.get("accessToken")?.value;
   const decoded = decodeJwtPayload(token);
@@ -37,10 +25,9 @@ export function proxy(request: NextRequest) {
   const normalizedRole =
     typeof decoded?.role === "string" ? decoded.role.toUpperCase() : null;
   const validRole =
-    devOverrideRole ??
-    (!isExpired && normalizedRole && VALID_ROLES.has(normalizedRole)
+    !isExpired && normalizedRole && VALID_ROLES.has(normalizedRole)
       ? normalizedRole
-      : null);
+      : null;
   const isAuthenticated = Boolean(validRole);
 
   const isAuthPage = AUTH_ROUTES.some(

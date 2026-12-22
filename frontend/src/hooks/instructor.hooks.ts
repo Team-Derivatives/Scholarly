@@ -5,7 +5,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { getCourseDetails } from "@/api/admin.api";
 import {
   createCourseModule,
   createInstructorCourse,
@@ -14,12 +13,15 @@ import {
   deleteInstructorCourse,
   deleteLesson,
   generateLessonAiContent,
+  getCourseEnrollments,
   getCourseModules,
+  getInstructorCourseBySlugOrId,
   getInstructorCourses,
   getLessonById,
   reorderCourseModules,
   reorderModuleLessons,
   updateCourseModule,
+  updateEnrollmentStatus,
   updateInstructorCourse,
   updateInstructorCourseStatus,
   updateLesson,
@@ -31,10 +33,12 @@ import type {
   UpdateCoursePayload,
 } from "@/types/admin.types";
 import type {
+  CourseEnrollmentsQueryParams,
   CreateLessonPayload,
   CreateModulePayload,
   InstructorCourse,
   InstructorCoursesQueryParams,
+  MutableEnrollmentStatus,
   ReorderItem,
   UpdateLessonPayload,
   UpdateModulePayload,
@@ -53,14 +57,7 @@ export const useInstructorCourse = (courseId: string) => {
   return useQuery({
     queryKey: ["instructor", "course", courseId],
     queryFn: async (): Promise<InstructorCourse> => {
-      // shortcut: fetch instructor list first because GET /courses/:slugOrId currently rejects DRAFT/ARCHIVED courses
-      const listRes = await getInstructorCourses({ limit: 50 });
-      const found = listRes.data?.find(
-        (c) => c.id === courseId || c.slug === courseId,
-      );
-      if (found) return found;
-
-      const detailRes = await getCourseDetails(courseId);
+      const detailRes = await getInstructorCourseBySlugOrId(courseId);
       if (!detailRes.data) {
         throw new Error("Course not found");
       }
@@ -419,6 +416,54 @@ export const useGenerateLessonAi = (lessonId: string | null) => {
         description: getAdminApiError(
           error,
           "Could not generate AI content for this lesson.",
+        ),
+      });
+    },
+  });
+};
+
+export const useCourseEnrollments = (
+  courseId: string,
+  params?: CourseEnrollmentsQueryParams,
+) => {
+  return useQuery({
+    queryKey: ["instructor", "course", courseId, "enrollments", params],
+    queryFn: () => getCourseEnrollments(courseId, params),
+    enabled: Boolean(courseId),
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+};
+
+export const useUpdateEnrollmentStatus = (courseId: string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      enrollmentId,
+      status,
+    }: {
+      enrollmentId: string;
+      status: MutableEnrollmentStatus;
+    }) => updateEnrollmentStatus(enrollmentId, status),
+    onSuccess: (res, vars) => {
+      queryClient.invalidateQueries({
+        queryKey: ["instructor", "course", courseId, "enrollments"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["instructor", "courses"],
+      });
+      toast.success("Status Updated", {
+        description:
+          res.message ||
+          `Student enrollment moved to ${vars.status.toLowerCase()}.`,
+      });
+    },
+    onError: (error) => {
+      toast.error("Status Update Failed", {
+        description: getAdminApiError(
+          error,
+          "Could not update enrollment status.",
         ),
       });
     },

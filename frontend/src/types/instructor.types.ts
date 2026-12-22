@@ -1,4 +1,5 @@
 import type { AdminCourse, CourseStatus } from "./admin.types";
+import type { EnrollmentProgress, EnrollmentStatus } from "./courses.types";
 
 export interface InstructorCourse extends AdminCourse {
   lessonsCount?: number;
@@ -7,6 +8,8 @@ export interface InstructorCourse extends AdminCourse {
 
 export interface InstructorCoursesQueryParams {
   status?: CourseStatus;
+  categoryId?: string;
+  search?: string;
   page?: number;
   limit?: number;
 }
@@ -28,6 +31,7 @@ export interface InstructorLesson {
   duration?: number | null;
   orderIndex: number;
   isPublished: boolean;
+  isPreview?: boolean;
   createdAt?: string;
   updatedAt?: string;
   summary?: LessonSummaryRecord | null;
@@ -62,6 +66,7 @@ export interface CreateLessonPayload {
   duration?: number;
   orderIndex?: number;
   isPublished?: boolean;
+  isPreview?: boolean;
 }
 
 export interface UpdateLessonPayload {
@@ -70,9 +75,33 @@ export interface UpdateLessonPayload {
   videoUrl?: string | null;
   duration?: number | null;
   isPublished?: boolean;
+  isPreview?: boolean;
 }
 
 export interface ReorderItem {
   id: string;
   orderIndex: number;
+}
+
+export type MutableEnrollmentStatus = "ACTIVE" | "COMPLETED" | "CANCELLED";
+
+export interface CourseEnrollmentRecord {
+  id: string;
+  status: EnrollmentStatus;
+  enrolledAt: string;
+  completedAt?: string | null;
+  student: {
+    id: string;
+    name: string;
+    email: string;
+    image?: string | null;
+  };
+  progress: EnrollmentProgress;
+}
+
+export interface CourseEnrollmentsQueryParams {
+  status?: EnrollmentStatus;
+  search?: string;
+  page?: number;
+  limit?: number;
 }

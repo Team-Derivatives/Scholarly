@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  cancelMyEnrollment,
   createCourseOrder,
   enrollInFreeCourse,
   getMyEnrollments,
@@ -46,12 +47,36 @@ export const usePublicCourse = (slugOrId: string) => {
   });
 };
 
-export const useMyEnrollments = (enabled: boolean) => {
+export const useMyEnrollments = (enabled = true, status?: string) => {
   return useQuery({
-    queryKey: ["student", "enrollments", "my"],
-    queryFn: () => getMyEnrollments(),
+    queryKey: ["student", "enrollments", "my", status ?? "ALL"],
+    queryFn: () => getMyEnrollments(status),
     enabled,
     retry: false,
+  });
+};
+
+export const useCancelEnrollment = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (enrollmentId: string) => cancelMyEnrollment(enrollmentId),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({
+        queryKey: ["student", "enrollments", "my"],
+      });
+      toast.success("Enrollment Cancelled", {
+        description: res.message || "Your enrollment has been cancelled.",
+      });
+    },
+    onError: (error) => {
+      toast.error("Cancellation Failed", {
+        description: getAdminApiError(
+          error,
+          "Could not cancel this enrollment right now.",
+        ),
+      });
+    },
   });
 };
 
