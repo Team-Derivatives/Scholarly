@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { LessonVideoPlayer } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,7 +33,7 @@ import {
 import { formatCurrency } from "@/lib/adminUtils";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/authProvider";
-import type { PaymentGateway } from "@/types/courses.types";
+import type { PaymentGateway, PublicCourseLesson } from "@/types/courses.types";
 import { formatLessonDuration, formatTotalDuration } from "./course.utils";
 import { CourseCoverMedia, InstructorAvatar } from "./PublicCourseCard";
 
@@ -97,6 +98,8 @@ export function CourseDetailClient({ slug }: { slug: string }) {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [selectedGateway, setSelectedGateway] =
     useState<PaymentGateway>("stripe");
+  const [previewLesson, setPreviewLesson] =
+    useState<PublicCourseLesson | null>(null);
 
   const course = courseQuery.data?.data;
 
@@ -154,6 +157,20 @@ export function CourseDetailClient({ slug }: { slug: string }) {
       return { ...prev, [moduleId]: !current };
     });
   };
+
+  const instructorStatsLine = (() => {
+    const parts: string[] = [];
+    if (typeof course?.instructor?.coursesCount === "number") {
+      const n = course.instructor.coursesCount;
+      parts.push(`${n.toLocaleString()} course${n === 1 ? "" : "s"}`);
+    }
+    if (typeof course?.instructor?.studentsCount === "number") {
+      const n = course.instructor.studentsCount;
+      parts.push(`${n.toLocaleString()} student${n === 1 ? "" : "s"}`);
+    }
+    if (parts.length > 0) return parts.join(" · ");
+    return course?.instructor?.stats ?? null;
+  })();
 
   const scrollToCurriculum = () => {
     const el = document.getElementById("curriculum");
@@ -481,6 +498,10 @@ export function CourseDetailClient({ slug }: { slug: string }) {
                                 lesson.duration,
                               );
 
+                              const canPlayPreview = Boolean(
+                                lesson.isPreview && lesson.videoUrl,
+                              );
+
                               return (
                                 <li
                                   key={lesson.id}
@@ -498,23 +519,47 @@ export function CourseDetailClient({ slug }: { slug: string }) {
                                         className="size-3.5 shrink-0 text-muted-foreground"
                                       />
                                     )}
-                                    <span
-                                      className={cn(
-                                        "truncate text-[13.5px]",
-                                        unlocked
-                                          ? "font-medium text-foreground"
-                                          : "text-muted-foreground",
-                                      )}
-                                    >
-                                      {modIdx + 1}.{lessonIdx + 1} {lesson.title}
-                                    </span>
+                                    {canPlayPreview ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => setPreviewLesson(lesson)}
+                                        className="cursor-pointer truncate text-left text-[13.5px] font-medium text-foreground transition-colors hover:text-primary hover:underline"
+                                      >
+                                        {modIdx + 1}.{lessonIdx + 1}{" "}
+                                        {lesson.title}
+                                      </button>
+                                    ) : (
+                                      <span
+                                        className={cn(
+                                          "truncate text-[13.5px]",
+                                          unlocked
+                                            ? "font-medium text-foreground"
+                                            : "text-muted-foreground",
+                                        )}
+                                      >
+                                        {modIdx + 1}.{lessonIdx + 1}{" "}
+                                        {lesson.title}
+                                      </span>
+                                    )}
                                   </div>
 
                                   <div className="flex shrink-0 items-center gap-3">
                                     {lesson.isPreview ? (
-                                      <span className="rounded-full bg-primary/12 px-2 py-[3px] text-[10.5px] font-semibold text-primary">
-                                        Preview
-                                      </span>
+                                      canPlayPreview ? (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setPreviewLesson(lesson)
+                                          }
+                                          className="cursor-pointer rounded-full bg-primary/12 px-2 py-[3px] text-[10.5px] font-semibold text-primary transition-colors hover:bg-primary/20"
+                                        >
+                                          Preview
+                                        </button>
+                                      ) : (
+                                        <span className="rounded-full bg-primary/12 px-2 py-[3px] text-[10.5px] font-semibold text-primary">
+                                          Preview
+                                        </span>
+                                      )
                                     ) : null}
                                     {durationStr ? (
                                       <span className="font-mono text-[11.5px] text-muted-foreground tabular-nums">
@@ -554,9 +599,9 @@ export function CourseDetailClient({ slug }: { slug: string }) {
                   {course.instructor?.headline ||
                     "Course Instructor · Scholarly"}
                 </p>
-                {course.instructor?.stats ? (
+                {instructorStatsLine ? (
                   <p className="font-mono text-[11.5px] font-medium text-primary">
-                    {course.instructor.stats}
+                    {instructorStatsLine}
                   </p>
                 ) : null}
               </div>
@@ -609,7 +654,7 @@ export function CourseDetailClient({ slug }: { slug: string }) {
 
               {isEnrolled ? (
                 <Button
-                  render={<Link href="/student" />}
+                  render={<Link href={`/student/courses/${course.id}`} />}
                   nativeButton={false}
                   className="h-[48px] w-full rounded-[10px] bg-primary font-heading text-[14.5px] font-semibold text-primary-foreground hover:bg-primary/90"
                 >
@@ -674,6 +719,32 @@ export function CourseDetailClient({ slug }: { slug: string }) {
           </div>
         </aside>
       </div>
+
+      {/* Free Preview Lesson Video Dialog */}
+      <Dialog
+        open={Boolean(previewLesson)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewLesson(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-heading text-[18px]">
+              {previewLesson?.title}
+            </DialogTitle>
+            <DialogDescription>Free preview lesson</DialogDescription>
+          </DialogHeader>
+          {previewLesson?.videoUrl ? (
+            <div className="overflow-hidden rounded-[10px] border border-border bg-[#09090b]">
+              <LessonVideoPlayer
+                src={previewLesson.videoUrl}
+                title={previewLesson.title}
+                autoPlay
+              />
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       {/* Paid Checkout Gateway Dialog */}
       <Dialog open={checkoutOpen} onOpenChange={setCheckoutOpen}>

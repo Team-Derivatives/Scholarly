@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import { DevRoleSwitcher } from "@/components/common";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import Providers from "@/providers";
@@ -49,7 +48,6 @@ export default function RootLayout({
         <Providers>
           {children}
           <Toaster richColors position="top-right" />
-          {process.env.NODE_ENV !== "production" ? <DevRoleSwitcher /> : null}
         </Providers>
       </body>
     </html>

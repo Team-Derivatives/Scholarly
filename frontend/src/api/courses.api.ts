@@ -74,6 +74,14 @@ export const enrollInFreeCourse = async (
   });
 };
 
+export const cancelMyEnrollment = async (
+  enrollmentId: string,
+): Promise<ApiResponse<StudentEnrollment>> => {
+  return apiClient(`/enrollments/${encodeURIComponent(enrollmentId)}`, {
+    method: "DELETE",
+  });
+};
+
 export const createCourseOrder = async (
   payload: CreateOrderPayload,
 ): Promise<ApiResponse<CreateOrderResponse>> => {

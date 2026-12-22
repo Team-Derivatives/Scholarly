@@ -197,25 +197,10 @@ export function CourseCatalogClient() {
     limit: PAGE_LIMIT,
   });
 
-  const rawCourses = useMemo(
+  const courses = useMemo(
     () => coursesQuery.data?.data ?? [],
     [coursesQuery.data],
   );
-
-  // shortcut: client-side price fallback sort for current page while backend GET /courses ignores sortBy/sortOrder
-  const courses = useMemo(() => {
-    if (urlSort === "price_asc") {
-      return [...rawCourses].sort(
-        (a, b) => Number(a.price ?? 0) - Number(b.price ?? 0),
-      );
-    }
-    if (urlSort === "price_desc") {
-      return [...rawCourses].sort(
-        (a, b) => Number(b.price ?? 0) - Number(a.price ?? 0),
-      );
-    }
-    return rawCourses;
-  }, [rawCourses, urlSort]);
 
   const meta = coursesQuery.data?.meta;
   const totalCourses = meta?.total ?? courses.length;

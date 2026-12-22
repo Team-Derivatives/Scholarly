@@ -224,6 +224,7 @@ const getMyEnrollments = async (
 					title: true,
 					slug: true,
 					thumbnail: true,
+					price: true,
 					instructor: {
 						select: { id: true, name: true },
 					},

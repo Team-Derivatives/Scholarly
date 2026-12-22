@@ -1,5 +1,6 @@
 
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
+import { Prisma } from "../../../generated/prisma/client.js";
 
 import {
   register,
@@ -118,6 +119,7 @@ export const resendOTPController = async (
 export const loginController = async (
   req: Request,
   res: Response,
+  next: NextFunction,
 ) => {
   try {
     const result = await login(
@@ -141,6 +143,13 @@ export const loginController = async (
       data: result.response,
     });
   } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError ||
+      error instanceof Prisma.PrismaClientInitializationError ||
+      error instanceof Prisma.PrismaClientUnknownRequestError
+    ) {
+      return next(error);
+    }
     return res.status(401).json({
       success: false,
       message:

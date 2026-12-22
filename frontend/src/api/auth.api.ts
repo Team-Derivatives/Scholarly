@@ -1,6 +1,5 @@
 import apiClient from "@/lib/apiClient";
-import { getClientRefreshToken, isDevMockDataEnabled } from "@/lib/authUtils";
-import { mockGetMe, mockGetSessions, mockRevokeSession } from "@/lib/devMockStore";
+import { getClientRefreshToken } from "@/lib/authUtils";
 import type {
   AuthSessionData,
   ForgotPasswordPayload,
@@ -16,10 +15,6 @@ import type {
 import type { ApiResponse } from "@/types/common.types";
 
 export const getMe = async (): Promise<ApiResponse<User>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockGetMe();
-    if (mock) return mock;
-  }
   return apiClient("/users/me", {
     method: "GET",
   });
@@ -97,10 +92,6 @@ export const resetPassword = async (
 };
 
 export const getSessions = async (): Promise<ApiResponse<SessionRecord[]>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockGetSessions();
-    if (mock) return mock;
-  }
   return apiClient("/auth/sessions", {
     method: "GET",
   });
@@ -109,10 +100,6 @@ export const getSessions = async (): Promise<ApiResponse<SessionRecord[]>> => {
 export const revokeSession = async (
   sessionId: string,
 ): Promise<ApiResponse<null>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockRevokeSession(sessionId);
-    if (mock) return mock;
-  }
   return apiClient(`/auth/sessions/${sessionId}`, {
     method: "DELETE",
   });
