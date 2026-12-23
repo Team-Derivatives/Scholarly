@@ -1,6 +1,7 @@
 export * from "./admin.api";
 export * from "./assignment.api";
 export * from "./auth.api";
+export * from "./chat.api";
 export * from "./courses.api";
 export * from "./grading.api";
 export * from "./instructor.api";

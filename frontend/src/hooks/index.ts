@@ -2,6 +2,7 @@ export * from "./admin.hooks";
 export * from "./assignment.hooks";
 export * from "./attendance.hooks";
 export * from "./auth.hooks";
+export * from "./chat.hooks";
 export * from "./courses.hooks";
 export * from "./grading.hooks";
 export * from "./instructor.hooks";

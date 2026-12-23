@@ -2,6 +2,7 @@ export * from "./admin.types";
 export * from "./assignment.types";
 export * from "./attendance.types";
 export * from "./auth.types";
+export * from "./chat.types";
 export * from "./common.types";
 export * from "./courses.types";
 export * from "./grading.types";
