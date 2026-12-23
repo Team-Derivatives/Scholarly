@@ -2,49 +2,65 @@ import { Embeddings, type EmbeddingsParams } from "@langchain/core/embeddings";
 import type { BaseLanguageModelInput } from "@langchain/core/language_models/base";
 import { RunnableLambda } from "@langchain/core/runnables";
 import { ChatOpenAI } from "@langchain/openai";
-import config from "../config/index.js";
+import config from "../config";
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 
-// Fallback chat models setup (OpenRouter allows max 3 items in `models`)
 const fallbackChatModels = (config.openrouter_fallback_chat_models ?? "")
   .split(",")
   .map((model) => model.trim())
   .filter(Boolean);
 
-const chatModels = Array.from(
-  new Set(
-    [config.opernrouter_chat_model, ...fallbackChatModels].filter(
-      (model): model is string => Boolean(model),
-    ),
-  ),
-).slice(0, 3);
+// Note: Check config/index.ts spelling (`opernrouter_chat_model`)
+export const chatModelName = config.opernrouter_chat_model;
 
-const openRouterChatModel = new ChatOpenAI({
-  model: config.opernrouter_chat_model,
-  apiKey: config.openrouter_api_key,
-  temperature: 0.2,
-  ...(chatModels.length > 1 ? { modelKwargs: { models: chatModels } } : {}),
-  configuration: {
-    baseURL: OPENROUTER_BASE_URL,
-    defaultHeaders: {
-      "HTTP-Referer": config.frontend_url ?? "http://localhost:3000",
-      "X-Title": "Scholarly",
+const candidateModels = [chatModelName, ...fallbackChatModels].filter(
+  (model, index, list): model is string => Boolean(model) && list.indexOf(model) === index,
+);
+
+const createChatClient = (model: string) =>
+  new ChatOpenAI({
+    model,
+    apiKey: config.openrouter_api_key,
+    temperature: 0.2,
+    maxRetries: 1,
+    timeout: 45_000,
+    configuration: {
+      baseURL: OPENROUTER_BASE_URL,
+      defaultHeaders: {
+        "HTTP-Referer": config.frontend_url ?? "http://localhost:3000",
+        "X-Title": "LMS AI Assistant",
+      },
     },
-  },
-});
+  });
+
+export const openRouterChatModel = createChatClient(chatModelName);
 
 export const chatModel = RunnableLambda.from(
   async (input: BaseLanguageModelInput, options) => {
-    try {
-      return await openRouterChatModel.invoke(input, options);
-    } catch (error) {
-      throw error instanceof TypeError
-        ? new Error(`OpenRouter returned no completion: ${error.message}`)
-        : error;
+    let lastError: unknown;
+
+    for (const model of candidateModels) {
+      try {
+        const client =
+          model === chatModelName
+            ? openRouterChatModel
+            : createChatClient(model);
+        return await client.invoke(input, options);
+      } catch (error) {
+        lastError = error;
+        console.warn(
+          `Chat model "${model}" failed, trying next fallback:`,
+          error instanceof Error ? error.message : error,
+        );
+      }
     }
+
+    throw lastError instanceof TypeError
+      ? new Error(`OpenRouter returned no completion: ${lastError.message}`)
+      : lastError ?? new Error("All configured OpenRouter chat models failed");
   },
-).withRetry({ stopAfterAttempt: 3 });
+);
 
 type TOpenRouterEmbeddingResponse = {
   data: { embedding: number[]; index: number }[];
@@ -100,5 +116,5 @@ class OpenRouterEmbeddings extends Embeddings {
 export const embeddings = new OpenRouterEmbeddings(
   config.openrouter_embedding_model,
   config.openrouter_api_key,
-  { maxRetries: 3 },
+  { maxRetries: 1 },
 );

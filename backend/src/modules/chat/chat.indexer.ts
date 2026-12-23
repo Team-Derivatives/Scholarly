@@ -72,8 +72,10 @@ export const reindexAllLessons = async () => {
     select: indexableLessonSelect,
   });
 
+  const publishedIds = lessons.map((lesson) => lesson.id);
+
   await prisma.lessonEmbedding.deleteMany({
-    where: { id: { notIn: lessons.map((lesson) => lesson.id) } },
+    where: publishedIds.length ? { id: { notIn: publishedIds } } : {},
   });
 
   for (let i = 0; i < lessons.length; i += INDEX_BATCH_SIZE) {

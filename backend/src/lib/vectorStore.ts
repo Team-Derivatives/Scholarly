@@ -1,6 +1,6 @@
 import pg from "pg";
-import config from "../config";
 import { PGVectorStore } from "@langchain/pgvector";
+import config from "../config";
 import { embeddings } from "./llm";
 
 const vectorPool = new pg.Pool({
