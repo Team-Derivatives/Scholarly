@@ -1,10 +1,10 @@
 import { Router } from "express";
 import httpStatus from "http-status";
-import { prisma } from "../../app/lib/prisma.js";
-import { checkAuth } from "../../app/middlewares/checkAuth.js";
-import { AppError } from "../../app/utils/AppError.js";
-import { catchAsync } from "../../app/utils/catchAsync.js";
-import { sendResponse } from "../../app/utils/sendResponse.js";
+import { prisma } from "../../lib/prisma.js";
+import { checkAuth } from "../../middlewares/checkAuth.js";
+import { AppError } from "../../utils/AppError.js";
+import { catchAsync } from "../../utils/catchAsync.js";
+import { sendResponse } from "../../utils/sendResponse.js";
 import type { AuthenticatedRequest } from "../auth/auth.middleware.js";
 
 const router = Router();

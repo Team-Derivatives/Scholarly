@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { redis } from "../../config/redis.js";
+import { redis } from "../../lib/redis.js";
 import type { ListCoursesQueryInput } from "./course.validation.js";
 
 const VERSION_KEY = "courses:list:version";

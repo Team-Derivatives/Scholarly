@@ -1,7 +1,7 @@
 
 import type { Request, Response, NextFunction } from "express";
 import { jwtVerify } from "jose";
-import { prisma } from "../../config/prisma.js";
+import { prisma } from "../../lib/prisma.js";
 
 const secret = process.env.ACCESS_TOKEN_SECRET;
 

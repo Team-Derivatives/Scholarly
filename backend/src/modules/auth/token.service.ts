@@ -6,7 +6,7 @@ import {
   randomUUID,
 } from "node:crypto";
 
-import { prisma } from "../../config/prisma.js";
+import { prisma } from "../../lib/prisma.js";
 
 const ACCESS_TOKEN_SECRET = process.env.ACCESS_TOKEN_SECRET;
 

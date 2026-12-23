@@ -1,7 +1,7 @@
 import httpStatus from "http-status";
 import { Prisma, type attendance_status } from "../../../generated/prisma/client.js";
-import { prisma } from "../../app/lib/prisma.js";
-import { AppError } from "../../app/utils/AppError.js";
+import { prisma } from "../../lib/prisma.js";
+import { AppError } from "../../utils/AppError.js";
 import type { CourseActor } from "../course/course.service.js";
 import type {
 	CreateAttendanceSessionInput,

@@ -1,7 +1,7 @@
 import type { NextFunction, Response } from "express";
 import { jwtVerify } from "jose";
-import { prisma } from "../../app/lib/prisma.js";
-import { auth } from "../../config/better-auth.js";
+import { prisma } from "../../lib/prisma.js";
+import { auth } from "../../lib/better-auth.js";
 import type { AuthenticatedRequest } from "../auth/auth.middleware.js";
 
 const secret = process.env.ACCESS_TOKEN_SECRET;
