@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { checkAuth } from "../../app/middlewares/checkAuth.js";
-import { validateRequest } from "../../app/middlewares/validateRequest.js";
+import { checkAuth } from "../../middlewares/checkAuth.js";
+import { validateRequest } from "../../middlewares/validateRequest.js";
 import { UploadController } from "./upload.controller.js";
 import { signUploadSchema } from "./upload.validation.js";
 

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import httpStatus from "http-status";
-import { AppError } from "../../app/utils/AppError.js";
+import { AppError } from "../../utils/AppError.js";
 import type { SignUploadInput } from "./upload.validation.js";
 
 const INSTRUCTOR_ONLY_FOLDERS = new Set([

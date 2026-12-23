@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { checkAuth } from "../../app/middlewares/checkAuth.js";
-import { validateRequest } from "../../app/middlewares/validateRequest.js";
+import { checkAuth } from "../../middlewares/checkAuth.js";
+import { validateRequest } from "../../middlewares/validateRequest.js";
 import { authorize } from "../../middlewares/role.middleware.js";
 import { ProgressController } from "./progress.controller.js";
 import { updateLessonProgressSchema } from "./progress.validation.js";

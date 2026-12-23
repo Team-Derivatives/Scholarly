@@ -4,7 +4,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import config from "../config/index.js";
 import "dotenv/config";
-import { PrismaClient } from "../../../generated/prisma/client.js";
+import { PrismaClient } from "../../generated/prisma/client.js";
 
 // Neon RTT can exceed Node's default 250ms Happy Eyeballs attempt timeout.
 net.setDefaultAutoSelectFamilyAttemptTimeout(5000);

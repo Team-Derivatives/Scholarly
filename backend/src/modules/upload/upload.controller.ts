@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
 import httpStatus from "http-status";
-import { AppError } from "../../app/utils/AppError.js";
-import { catchAsync } from "../../app/utils/catchAsync.js";
-import { sendResponse } from "../../app/utils/sendResponse.js";
+import { AppError } from "../../utils/AppError.js";
+import { catchAsync } from "../../utils/catchAsync.js";
+import { sendResponse } from "../../utils/sendResponse.js";
 import type { AuthenticatedRequest } from "../auth/auth.middleware.js";
 import { UploadService } from "./upload.service.js";
 import type { SignUploadInput } from "./upload.validation.js";

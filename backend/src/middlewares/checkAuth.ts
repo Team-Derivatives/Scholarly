@@ -1,8 +1,8 @@
 import type { NextFunction, Response } from "express";
 import httpStatus from "http-status";
 import { jwtVerify } from "jose";
-import { auth } from "../../config/better-auth.js";
-import type { AuthenticatedRequest } from "../../modules/auth/auth.middleware.js";
+import { auth } from "../lib/better-auth.js";
+import type { AuthenticatedRequest } from "../modules/auth/auth.middleware.js";
 import { prisma } from "../lib/prisma.js";
 import { AppError } from "../utils/AppError.js";
 

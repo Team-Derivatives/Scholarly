@@ -1,8 +1,8 @@
 
-import { auth } from "../../config/better-auth.js";
-import { prisma } from "../../config/prisma.js";
+import { auth } from "../../lib/better-auth.js";
+import { prisma } from "../../lib/prisma.js";
 
-import { sendWelcomeEmail } from "../../config/mailer.js";
+import { sendWelcomeEmail } from "../../lib/mailer.js";
 
 import type {
   RegisterRequest,
