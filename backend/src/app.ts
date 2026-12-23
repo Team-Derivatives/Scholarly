@@ -22,6 +22,7 @@ import attendanceRoutes from "./modules/attendance/attendance.route.js";
 import uploadRoutes from "./modules/upload/upload.route.js";
 import { ChatRoutes } from "./modules/chat/chat.route";
 import { AIRoutes } from "./modules/ai/ai.route";
+import notificationRoutes from "./modules/notification/notification.route.js";
 
 
 
@@ -83,6 +84,7 @@ app.use("/api/v1", progressRoutes);
 app.use("/api/v1", attendanceRoutes);
 app.use("/api/v1/chat", ChatRoutes);
 app.use("/api/v1/ai", AIRoutes);
+app.use("/api/v1/notifications", notificationRoutes);
 
 
 
