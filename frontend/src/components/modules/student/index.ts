@@ -1,3 +1,4 @@
+export { AiTutorPanel } from "./AiTutorPanel";
 export { CoursePlayerClient } from "./CoursePlayerClient";
 export { LessonAssignmentsPanel } from "./LessonAssignmentsPanel";
 export { LessonQuizzesPanel } from "./LessonQuizzesPanel";

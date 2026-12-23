@@ -17,13 +17,14 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AdminEmptyState, AdminErrorState } from "@/components/admin/AdminStateViews";
 import { LessonVideoPlayer, MarkdownContent } from "@/components/common";
 import { useDashboardShell } from "@/components/layouts/dashboard";
 import { formatLessonDuration } from "@/components/modules/courses/course.utils";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAdminApiError } from "@/hooks/admin.hooks";
 import {
@@ -34,10 +35,12 @@ import {
 import { formatDateShort } from "@/lib/adminUtils";
 import { cn } from "@/lib/utils";
 import type { PlayerLessonSummaryItem } from "@/types/player.types";
+import { AiTutorPanel } from "./AiTutorPanel";
 import { LessonAssignmentsPanel } from "./LessonAssignmentsPanel";
 import { LessonQuizzesPanel } from "./LessonQuizzesPanel";
 
 type ViewerTab = "notes" | "summary" | "quizzes" | "assignments";
+type RightPanelMode = "outline" | "tutor" | null;
 
 interface FlatLessonRef {
   moduleIndex: number;
@@ -59,10 +62,21 @@ export function CoursePlayerClient({ courseId }: { courseId: string }) {
   const updateProgressMutation = useUpdateLessonProgress(courseId);
 
   const [activeTab, setActiveTab] = useState<ViewerTab>("notes");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [rightPanel, setRightPanel] = useState<RightPanelMode>("outline");
+  const [mobileTutorOpen, setMobileTutorOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
   const [collapsedModules, setCollapsedModules] = useState<
     Record<string, boolean>
   >({});
+
+  // Gate AiTutorPanel on viewport so only one instance mounts at a time.
+  useEffect(() => {
+    const mql = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => setIsDesktop(mql.matches);
+    onChange();
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
 
   // Track video watch-sync throttling inside event handlers only (never during render).
   const syncStateRef = useRef<{
@@ -308,22 +322,57 @@ export function CoursePlayerClient({ courseId }: { courseId: string }) {
 
           <Button
             type="button"
+            variant={
+              (isDesktop && rightPanel === "tutor") ||
+              (!isDesktop && mobileTutorOpen)
+                ? "default"
+                : "outline"
+            }
+            size="sm"
+            onClick={() => {
+              if (isDesktop) {
+                setRightPanel((prev) => (prev === "tutor" ? null : "tutor"));
+              } else {
+                setMobileTutorOpen(true);
+              }
+            }}
+            aria-pressed={
+              isDesktop ? rightPanel === "tutor" : mobileTutorOpen
+            }
+            className={cn(
+              "h-8 rounded-[7px] px-2.5 text-[12px]",
+              (isDesktop && rightPanel === "tutor") ||
+                (!isDesktop && mobileTutorOpen)
+                ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                : "border-primary/30 text-primary hover:bg-primary/8 hover:text-primary",
+            )}
+          >
+            <Sparkles className="size-3.5" />
+            <span>AI Tutor</span>
+          </Button>
+
+          <Button
+            type="button"
             variant="outline"
             size="sm"
-            onClick={() => setSidebarOpen((prev) => !prev)}
+            onClick={() =>
+              setRightPanel((prev) => (prev === "outline" ? null : "outline"))
+            }
             aria-label={
-              sidebarOpen
+              rightPanel === "outline"
                 ? "Collapse curriculum sidebar"
                 : "Expand curriculum sidebar"
             }
             className="hidden h-8 rounded-[7px] px-2.5 text-[12px] lg:inline-flex"
           >
-            {sidebarOpen ? (
+            {rightPanel === "outline" ? (
               <PanelRightClose className="size-3.5" />
             ) : (
               <PanelRightOpen className="size-3.5" />
             )}
-            <span>{sidebarOpen ? "Hide Outline" : "Show Outline"}</span>
+            <span>
+              {rightPanel === "outline" ? "Hide Outline" : "Show Outline"}
+            </span>
           </Button>
         </div>
       </header>
@@ -351,7 +400,8 @@ export function CoursePlayerClient({ courseId }: { courseId: string }) {
         <div
           className={cn(
             "grid flex-1 grid-cols-1",
-            sidebarOpen && "lg:grid-cols-[minmax(0,1fr)_348px]",
+            rightPanel === "outline" && "lg:grid-cols-[minmax(0,1fr)_348px]",
+            rightPanel === "tutor" && "lg:grid-cols-[minmax(0,1fr)_400px]",
           )}
         >
           {/* Lesson Stage */}
@@ -637,9 +687,69 @@ export function CoursePlayerClient({ courseId }: { courseId: string }) {
             )}
           </main>
 
-          {/* Collapsible Curriculum Sidebar */}
-          {sidebarOpen ? (
-            <aside className="flex flex-col border-t border-border bg-background lg:border-t-0 lg:border-l">
+          {/* Shared Right Dock (Outline | AI Tutor) on desktop; Outline stacked on mobile */}
+          <aside
+            className={cn(
+              "flex flex-col border-t border-border bg-background lg:sticky lg:top-[68px] lg:h-[calc(100vh-68px)] lg:overflow-hidden lg:border-t-0 lg:border-l",
+              rightPanel === null && "lg:hidden",
+            )}
+          >
+            <div
+              role="tablist"
+              aria-label="Course player side panel"
+              className="hidden shrink-0 grid-cols-2 gap-1 border-b border-border bg-card p-1.5 lg:grid"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightPanel === "outline"}
+                onClick={() => setRightPanel("outline")}
+                className={cn(
+                  "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-2.5 py-1.5 text-[12px] font-semibold transition-colors",
+                  rightPanel === "outline"
+                    ? "bg-muted text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <BookOpen className="size-3.5" />
+                <span>Outline</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightPanel === "tutor"}
+                onClick={() => setRightPanel("tutor")}
+                className={cn(
+                  "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-2.5 py-1.5 text-[12px] font-semibold transition-colors",
+                  rightPanel === "tutor"
+                    ? "bg-primary/12 text-primary"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Sparkles className="size-3.5" />
+                <span>AI Tutor</span>
+              </button>
+            </div>
+
+            {isDesktop && rightPanel === "tutor" ? (
+              <div className="hidden min-h-0 flex-1 flex-col lg:flex">
+                <AiTutorPanel
+                  key={courseId}
+                  courseId={courseId}
+                  courseTitle={course.title}
+                  activeLessonId={activeLessonId}
+                  activeLessonTitle={activeEntry?.lesson.title ?? null}
+                  onSelectLesson={selectLesson}
+                />
+              </div>
+            ) : null}
+
+            <div
+              className={cn(
+                "flex min-h-0 flex-1 flex-col",
+                rightPanel === "tutor" && "lg:hidden",
+              )}
+            >
               <div className="space-y-2.5 border-b border-border p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-heading text-[13.5px] font-semibold text-foreground">
@@ -773,10 +883,38 @@ export function CoursePlayerClient({ courseId }: { courseId: string }) {
                   );
                 })}
               </div>
-            </aside>
-          ) : null}
+            </div>
+          </aside>
         </div>
       )}
+
+      {/* Mobile AI Tutor Drawer */}
+      <Sheet
+        open={!isDesktop && mobileTutorOpen}
+        onOpenChange={setMobileTutorOpen}
+      >
+        <SheetContent
+          side="right"
+          showCloseButton={false}
+          className="w-full gap-0 p-0 sm:max-w-[420px]"
+        >
+          <SheetTitle className="sr-only">AI Course Tutor</SheetTitle>
+          {!isDesktop && mobileTutorOpen ? (
+            <AiTutorPanel
+              key={courseId}
+              courseId={courseId}
+              courseTitle={course.title}
+              activeLessonId={activeLessonId}
+              activeLessonTitle={activeEntry?.lesson.title ?? null}
+              onSelectLesson={(lessonId) => {
+                selectLesson(lessonId);
+                setMobileTutorOpen(false);
+              }}
+              onClose={() => setMobileTutorOpen(false)}
+            />
+          ) : null}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

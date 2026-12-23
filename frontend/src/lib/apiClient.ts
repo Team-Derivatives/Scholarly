@@ -7,7 +7,7 @@ import {
   syncClientRefreshToken,
 } from "./authUtils";
 
-const getBaseUrl = (): string => {
+export const getApiBaseUrl = (): string => {
   const envUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
 
   if (typeof window !== "undefined") {
@@ -34,7 +34,7 @@ const getBaseUrl = (): string => {
 };
 
 const rawApiClient = ofetch.create({
-  baseURL: getBaseUrl(),
+  baseURL: getApiBaseUrl(),
   credentials: "include",
   onRequest({ options }) {
     const token = getClientAuthToken();
@@ -66,7 +66,7 @@ export function shouldAttemptRefresh(request: string): boolean {
 
 let refreshPromise: Promise<string | null> | null = null;
 
-async function tryRefreshAccessToken(): Promise<string | null> {
+export async function tryRefreshAccessToken(): Promise<string | null> {
   if (!refreshPromise) {
     const currentRefreshToken = getClientRefreshToken();
     if (!currentRefreshToken) {
@@ -77,7 +77,7 @@ async function tryRefreshAccessToken(): Promise<string | null> {
     refreshPromise = ofetch<{
       data?: { accessToken?: string; refreshToken?: string };
     }>("/auth/refresh-token", {
-      baseURL: getBaseUrl(),
+      baseURL: getApiBaseUrl(),
       credentials: "include",
       method: "POST",
       body: { refreshToken: currentRefreshToken },
