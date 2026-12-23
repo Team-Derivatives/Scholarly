@@ -7,7 +7,9 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  ClipboardList,
   Code2,
+  FileText,
   Film,
   GripVertical,
   Heading2,
@@ -151,6 +153,8 @@ interface LessonEditorPaneProps {
   lesson: InstructorLesson;
   onDeleted: () => void;
   onSavingChange?: (saving: boolean) => void;
+  onManageQuizzes?: (lessonId: string) => void;
+  onManageAssignments?: (lessonId: string) => void;
 }
 
 function LessonEditorPane({
@@ -160,6 +164,8 @@ function LessonEditorPane({
   lesson,
   onDeleted,
   onSavingChange,
+  onManageQuizzes,
+  onManageAssignments,
 }: LessonEditorPaneProps) {
   const updateLessonMutation = useUpdateLesson(courseId);
   const deleteLessonMutation = useDeleteLesson(courseId);
@@ -560,6 +566,30 @@ function LessonEditorPane({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onManageQuizzes ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onManageQuizzes(lesson.id)}
+                className="h-8 rounded-[7px] text-[12px] font-semibold"
+              >
+                <ClipboardList className="size-3.5" />
+                <span>Manage Quizzes</span>
+              </Button>
+            ) : null}
+            {onManageAssignments ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onManageAssignments(lesson.id)}
+                className="h-8 rounded-[7px] text-[12px] font-semibold"
+              >
+                <FileText className="size-3.5" />
+                <span>Assignments</span>
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="outline"
@@ -640,12 +670,16 @@ interface StudioCurriculumTabProps {
   courseId: string;
   modules: InstructorModule[];
   onSavingChange?: (saving: boolean) => void;
+  onManageQuizzes?: (lessonId: string) => void;
+  onManageAssignments?: (lessonId: string) => void;
 }
 
 export function StudioCurriculumTab({
   courseId,
   modules,
   onSavingChange,
+  onManageQuizzes,
+  onManageAssignments,
 }: StudioCurriculumTabProps) {
   const createModuleMutation = useCreateModule(courseId);
   const updateModuleMutation = useUpdateModule(courseId);
@@ -1222,6 +1256,8 @@ export function StudioCurriculumTab({
           lesson={activeSelection.lesson}
           onDeleted={() => setSelectedLessonId(null)}
           onSavingChange={onSavingChange}
+          onManageQuizzes={onManageQuizzes}
+          onManageAssignments={onManageAssignments}
         />
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-card p-10 text-center">

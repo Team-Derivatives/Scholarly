@@ -17,10 +17,12 @@ import {
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/providers/themeProvider";
 import type { CourseStatus } from "@/types/admin.types";
+import { StudioAssignmentsTab } from "./StudioAssignmentsTab";
 import { StudioBasicsTab } from "./StudioBasicsTab";
 import { StudioCurriculumTab } from "./StudioCurriculumTab";
+import { StudioQuizzesTab } from "./StudioQuizzesTab";
 
-type StudioTab = "basics" | "curriculum";
+type StudioTab = "basics" | "curriculum" | "quizzes" | "assignments";
 
 const STATUS_OPTIONS: Array<{ value: CourseStatus; label: string }> = [
   { value: "DRAFT", label: "Draft" },
@@ -57,6 +59,14 @@ export function CourseStudioClient({ courseId }: { courseId: string }) {
 
   const [activeTab, setActiveTab] = useState<StudioTab>("basics");
   const [savingForm, setSavingForm] = useState(false);
+  const [quizTargetLessonId, setQuizTargetLessonId] = useState<string | null>(
+    null,
+  );
+  const [hasSelectedQuiz, setHasSelectedQuiz] = useState(false);
+  const [assignmentTargetLessonId, setAssignmentTargetLessonId] = useState<
+    string | null
+  >(null);
+  const [hasSelectedAssignment, setHasSelectedAssignment] = useState(false);
 
   const course = courseQuery.data;
   const categories = categoriesQuery.data?.data ?? [];
@@ -198,11 +208,19 @@ export function CourseStudioClient({ courseId }: { courseId: string }) {
           <Button
             type="submit"
             size="sm"
-            disabled={savingForm}
+            disabled={
+              savingForm ||
+              (activeTab === "quizzes" && !hasSelectedQuiz) ||
+              (activeTab === "assignments" && !hasSelectedAssignment)
+            }
             form={
               activeTab === "basics"
                 ? "studio-basics-form"
-                : "studio-lesson-form"
+                : activeTab === "curriculum"
+                  ? "studio-lesson-form"
+                  : activeTab === "quizzes"
+                    ? "studio-quiz-settings-form"
+                    : "studio-assignment-form"
             }
             className="h-9 rounded-[8px] bg-primary px-3.5 text-[12.5px] font-semibold text-primary-foreground hover:bg-primary/90"
           >
@@ -212,7 +230,11 @@ export function CourseStudioClient({ courseId }: { courseId: string }) {
                 ? "Saving..."
                 : activeTab === "basics"
                   ? "Save Changes"
-                  : "Save Lesson"}
+                  : activeTab === "curriculum"
+                    ? "Save Lesson"
+                    : activeTab === "quizzes"
+                      ? "Save Quiz"
+                      : "Save Assignment"}
             </span>
           </Button>
 
@@ -302,6 +324,48 @@ export function CourseStudioClient({ courseId }: { courseId: string }) {
             )}
           />
         </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "quizzes"}
+          onClick={() => setActiveTab("quizzes")}
+          className={cn(
+            "flex cursor-pointer flex-col items-center gap-[11px] pt-3 text-[13px] whitespace-nowrap transition-colors",
+            activeTab === "quizzes"
+              ? "font-semibold text-primary"
+              : "font-medium text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <span>Quizzes</span>
+          <span
+            className={cn(
+              "h-[2px] w-full",
+              activeTab === "quizzes" ? "bg-primary" : "bg-transparent",
+            )}
+          />
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "assignments"}
+          onClick={() => setActiveTab("assignments")}
+          className={cn(
+            "flex cursor-pointer flex-col items-center gap-[11px] pt-3 text-[13px] whitespace-nowrap transition-colors",
+            activeTab === "assignments"
+              ? "font-semibold text-primary"
+              : "font-medium text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <span>Assignments</span>
+          <span
+            className={cn(
+              "h-[2px] w-full",
+              activeTab === "assignments" ? "bg-primary" : "bg-transparent",
+            )}
+          />
+        </button>
       </div>
 
       {/* Tab Content */}
@@ -314,11 +378,37 @@ export function CourseStudioClient({ courseId }: { courseId: string }) {
             modules={modules}
             onSavingChange={setSavingForm}
           />
-        ) : (
+        ) : activeTab === "curriculum" ? (
           <StudioCurriculumTab
             courseId={course.id}
             modules={modules}
             onSavingChange={setSavingForm}
+            onManageQuizzes={(lessonId) => {
+              setQuizTargetLessonId(lessonId);
+              setActiveTab("quizzes");
+            }}
+            onManageAssignments={(lessonId) => {
+              setAssignmentTargetLessonId(lessonId);
+              setActiveTab("assignments");
+            }}
+          />
+        ) : activeTab === "quizzes" ? (
+          <StudioQuizzesTab
+            key={quizTargetLessonId ?? "default"}
+            courseId={course.id}
+            modules={modules}
+            initialLessonId={quizTargetLessonId}
+            onSavingChange={setSavingForm}
+            onSelectedQuizChange={setHasSelectedQuiz}
+          />
+        ) : (
+          <StudioAssignmentsTab
+            key={assignmentTargetLessonId ?? "default"}
+            courseId={course.id}
+            modules={modules}
+            initialLessonId={assignmentTargetLessonId}
+            onSavingChange={setSavingForm}
+            onSelectedAssignmentChange={setHasSelectedAssignment}
           />
         )}
       </main>

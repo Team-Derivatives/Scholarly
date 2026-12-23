@@ -8,6 +8,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Circle,
+  ClipboardList,
+  FileText,
   Menu,
   PanelRightClose,
   PanelRightOpen,
@@ -32,8 +34,10 @@ import {
 import { formatDateShort } from "@/lib/adminUtils";
 import { cn } from "@/lib/utils";
 import type { PlayerLessonSummaryItem } from "@/types/player.types";
+import { LessonAssignmentsPanel } from "./LessonAssignmentsPanel";
+import { LessonQuizzesPanel } from "./LessonQuizzesPanel";
 
-type ViewerTab = "notes" | "summary";
+type ViewerTab = "notes" | "summary" | "quizzes" | "assignments";
 
 interface FlatLessonRef {
   moduleIndex: number;
@@ -490,6 +494,58 @@ export function CoursePlayerClient({ courseId }: { courseId: string }) {
                         )}
                       />
                     </button>
+
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === "quizzes"}
+                      onClick={() => setActiveTab("quizzes")}
+                      className={cn(
+                        "flex cursor-pointer flex-col items-center gap-2.5 text-[13.5px] transition-colors",
+                        activeTab === "quizzes"
+                          ? "font-semibold text-primary"
+                          : "font-medium text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <ClipboardList className="size-3.5" />
+                        <span>Quizzes</span>
+                      </span>
+                      <span
+                        className={cn(
+                          "h-[2px] w-full",
+                          activeTab === "quizzes"
+                            ? "bg-primary"
+                            : "bg-transparent",
+                        )}
+                      />
+                    </button>
+
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === "assignments"}
+                      onClick={() => setActiveTab("assignments")}
+                      className={cn(
+                        "flex cursor-pointer flex-col items-center gap-2.5 text-[13.5px] transition-colors",
+                        activeTab === "assignments"
+                          ? "font-semibold text-primary"
+                          : "font-medium text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <FileText className="size-3.5" />
+                        <span>Assignments</span>
+                      </span>
+                      <span
+                        className={cn(
+                          "h-[2px] w-full",
+                          activeTab === "assignments"
+                            ? "bg-primary"
+                            : "bg-transparent",
+                        )}
+                      />
+                    </button>
                   </div>
 
                   {activeTab === "notes" ? (
@@ -502,7 +558,7 @@ export function CoursePlayerClient({ courseId }: { courseId: string }) {
                         </p>
                       )}
                     </div>
-                  ) : (
+                  ) : activeTab === "summary" ? (
                     <div className="rounded-[12px] border border-border bg-background/60 p-5 sm:p-6">
                       {lessonDetail.summary ? (
                         <div className="space-y-3">
@@ -534,6 +590,16 @@ export function CoursePlayerClient({ courseId }: { courseId: string }) {
                         </div>
                       )}
                     </div>
+                  ) : activeTab === "quizzes" ? (
+                    <LessonQuizzesPanel
+                      key={lessonDetail.id}
+                      lessonId={lessonDetail.id}
+                    />
+                  ) : (
+                    <LessonAssignmentsPanel
+                      key={lessonDetail.id}
+                      lessonId={lessonDetail.id}
+                    />
                   )}
                 </div>
 
