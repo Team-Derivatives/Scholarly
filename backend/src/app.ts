@@ -4,21 +4,25 @@ import type { Application, Request, Response, NextFunction } from "express";
 import express from "express";
 import helmet from "helmet";
 import httpStatus from "http-status";
-import config from "./app/config/index.js";
+import config from "./config/index.js";
 // import { globalRateLimiter } from "./app/middlewares/rateLimiter";
 // import { getBkashIdToken } from "./app/lib/bkash";
-import { globalErrorHandler } from "./app/middlewares/globalErrorHandler.js";
-import { notFound } from "./app/middlewares/notFound.js";
+import { globalErrorHandler } from "./middlewares/globalErrorHandler.js";
+import { notFound } from "./middlewares/notFound.js";
 // import { requestContextMiddleware } from "./app/middlewares/requestContext";
 // import { AuthRoutes } from "./app/modules/auth/auth.route";
 import categoryRoutes from "./modules/category/category.route.js";
-import authRoutes from "./modules/routes/auth.routes.js";
+import authRoutes from "./modules/auth/auth.routes.js";
+import userRoutes from "./modules/user/user.route.js";
 import courseRoutes from "./modules/course/course.route.js";
 import curriculumRoutes from "./modules/curriculum/curriculum.route.js";
 import enrollmentRoutes from "./modules/enrollment/enrollment.route.js";
 import progressRoutes from "./modules/progress/progress.route.js";
 import attendanceRoutes from "./modules/attendance/attendance.route.js";
 import uploadRoutes from "./modules/upload/upload.route.js";
+import { ChatRoutes } from "./modules/chat/chat.route";
+
+
 
 
 const app: Application = express();
@@ -68,6 +72,7 @@ app.get("/", async (req: Request, res: Response) => {
 // app.use("/api/v1/auth", AuthRoutes);
 
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/categories", categoryRoutes);
 app.use("/api/v1/courses", courseRoutes);
 app.use("/api/v1", curriculumRoutes);
@@ -75,6 +80,7 @@ app.use("/api/v1/uploads", uploadRoutes);
 app.use("/api/v1", enrollmentRoutes);
 app.use("/api/v1", progressRoutes);
 app.use("/api/v1", attendanceRoutes);
+app.use("/api/v1/ai/chat", ChatRoutes);
 
 
 

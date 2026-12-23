@@ -1,7 +1,7 @@
 import httpStatus from "http-status";
 import { Prisma } from "../../../generated/prisma/client.js";
-import { prisma } from "../../app/lib/prisma.js";
-import { AppError } from "../../app/utils/AppError.js";
+import { prisma } from "../../lib/prisma.js";
+import { AppError } from "../../utils/AppError.js";
 import { invalidateCourseListCache } from "../course/course.cache.js";
 import {
 	type CourseActor,
@@ -224,6 +224,7 @@ const getMyEnrollments = async (
 					title: true,
 					slug: true,
 					thumbnail: true,
+					price: true,
 					instructor: {
 						select: { id: true, name: true },
 					},

@@ -24,6 +24,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AdminSwitch } from "@/components/admin/AdminStateViews";
+import { LessonVideoPlayer } from "@/components/common";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -172,6 +173,7 @@ function LessonEditorPane({
   );
   const [content, setContent] = useState(lesson.content ?? "");
   const [isPublished, setIsPublished] = useState(Boolean(lesson.isPublished));
+  const [isPreview, setIsPreview] = useState(Boolean(lesson.isPreview));
   const [editorMode, setEditorMode] = useState<"write" | "preview">("write");
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -258,6 +260,7 @@ function LessonEditorPane({
           duration: parsedDuration,
           content: content.trim() ? content : null,
           isPublished,
+          isPreview,
         },
       },
       {
@@ -302,6 +305,16 @@ function LessonEditorPane({
             <div className="flex shrink-0 items-center gap-3 pt-4">
               <div className="flex items-center gap-2">
                 <span className="text-[12.5px] font-medium text-foreground">
+                  Free Preview
+                </span>
+                <AdminSwitch
+                  checked={isPreview}
+                  onCheckedChange={setIsPreview}
+                  ariaLabel="Toggle lesson free preview status"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[12.5px] font-medium text-foreground">
                   Published
                 </span>
                 <AdminSwitch
@@ -327,10 +340,10 @@ function LessonEditorPane({
           <div className="grid grid-cols-1 gap-5 md:grid-cols-[290px_minmax(0,1fr)]">
             <div className="relative aspect-video overflow-hidden rounded-[10px] border border-border bg-[#09090b]">
               {videoUpload.previewUrl || videoUrl ? (
-                <video
+                <LessonVideoPlayer
                   src={videoUpload.previewUrl || videoUrl}
-                  controls
-                  className="h-full w-full object-contain"
+                  title={title || "Lesson video preview"}
+                  className="h-full w-full"
                 />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-[#99f6e4]">
@@ -1121,6 +1134,11 @@ export function StudioCurriculumTab({
                                 {lesson.isPublished ? (
                                   <span className="rounded-full bg-primary/12 px-1.5 py-px font-sans text-[9.5px] font-semibold text-primary">
                                     Live
+                                  </span>
+                                ) : null}
+                                {lesson.isPreview ? (
+                                  <span className="rounded-full bg-accent px-1.5 py-px font-sans text-[9.5px] font-semibold text-accent-foreground">
+                                    Preview
                                   </span>
                                 ) : null}
                               </div>

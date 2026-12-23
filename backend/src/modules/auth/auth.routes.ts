@@ -1,7 +1,7 @@
 
 import { Router } from "express";
-import { forgotPasswordController, loginController, logoutController, refreshTokenController, registerController, resendOTPController, resetPasswordController, verifyOTPController } from "../auth/auth.controller.js";
-import { authenticate } from "../auth/auth.middleware.js";
+import { forgotPasswordController, loginController, logoutController, refreshTokenController, registerController, resendOTPController, resetPasswordController, verifyOTPController } from "./auth.controller.js";
+import { authenticate } from "./auth.middleware.js";
 
 
 

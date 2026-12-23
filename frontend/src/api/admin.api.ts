@@ -1,21 +1,4 @@
 import apiClient from "@/lib/apiClient";
-import { isDevMockDataEnabled } from "@/lib/authUtils";
-import {
-  mockDeleteUser,
-  mockGetAiEvaluations,
-  mockGetAnalytics,
-  mockGetOrderById,
-  mockGetOrders,
-  mockGetRefunds,
-  mockGetUserById,
-  mockGetUsers,
-  mockInviteUser,
-  mockIssueRefund,
-  mockReviewAiEvaluation,
-  mockUpdateMe,
-  mockUpdateUserRole,
-  mockUpdateUserStatus,
-} from "@/lib/devMockStore";
 import type {
   AdminAnalyticsData,
   AdminCourse,
@@ -69,10 +52,6 @@ function cleanParams<T extends object>(params?: T): Record<string, string | numb
 export const updateMe = async (
   payload: UpdateMyProfilePayload,
 ): Promise<ApiResponse<User>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockUpdateMe(payload);
-    if (mock) return mock;
-  }
   return apiClient("/users/me", {
     method: "PATCH",
     body: payload,
@@ -82,10 +61,6 @@ export const updateMe = async (
 export const getUsers = async (
   params?: AdminUsersQueryParams,
 ): Promise<ApiResponse<AdminUser[]>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockGetUsers(params);
-    if (mock) return mock;
-  }
   return apiClient("/users", {
     method: "GET",
     query: cleanParams(params),
@@ -95,10 +70,6 @@ export const getUsers = async (
 export const getUserById = async (
   userId: string,
 ): Promise<ApiResponse<AdminUserDetail>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockGetUserById(userId);
-    if (mock) return mock;
-  }
   return apiClient(`/users/${userId}`, {
     method: "GET",
   });
@@ -108,10 +79,6 @@ export const updateUserRole = async (
   userId: string,
   payload: UpdateUserRolePayload,
 ): Promise<ApiResponse<AdminUser>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockUpdateUserRole(userId, payload);
-    if (mock) return mock;
-  }
   return apiClient(`/users/${userId}/role`, {
     method: "PATCH",
     body: payload,
@@ -122,10 +89,6 @@ export const updateUserStatus = async (
   userId: string,
   payload: UpdateUserStatusPayload,
 ): Promise<ApiResponse<AdminUser>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockUpdateUserStatus(userId, payload);
-    if (mock) return mock;
-  }
   return apiClient(`/users/${userId}/status`, {
     method: "PATCH",
     body: payload,
@@ -135,10 +98,6 @@ export const updateUserStatus = async (
 export const deleteUser = async (
   userId: string,
 ): Promise<ApiResponse<{ id: string; isActive?: boolean; isDeleted?: boolean }>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockDeleteUser(userId);
-    if (mock) return mock;
-  }
   return apiClient(`/users/${userId}`, {
     method: "DELETE",
   });
@@ -147,10 +106,6 @@ export const deleteUser = async (
 export const inviteUser = async (
   payload: InviteUserPayload,
 ): Promise<ApiResponse<User>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockInviteUser(payload);
-    if (mock) return mock;
-  }
   return apiClient("/auth/sign-up/email", {
     method: "POST",
     body: payload,
@@ -264,10 +219,6 @@ export const deleteCourse = async (
 export const getOrders = async (
   params?: AdminOrdersQueryParams,
 ): Promise<ApiResponse<AdminOrder[]>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockGetOrders(params);
-    if (mock) return mock;
-  }
   return apiClient("/orders", {
     method: "GET",
     query: cleanParams(params),
@@ -277,10 +228,6 @@ export const getOrders = async (
 export const getOrderById = async (
   orderId: string,
 ): Promise<ApiResponse<AdminOrder>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockGetOrderById(orderId);
-    if (mock) return mock;
-  }
   return apiClient(`/orders/${orderId}`, {
     method: "GET",
   });
@@ -289,10 +236,6 @@ export const getOrderById = async (
 export const getRefunds = async (
   params?: AdminRefundsQueryParams,
 ): Promise<ApiResponse<AdminRefund[]>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockGetRefunds(params);
-    if (mock) return mock;
-  }
   return apiClient("/refunds", {
     method: "GET",
     query: cleanParams(params),
@@ -303,10 +246,6 @@ export const issuePaymentRefund = async (
   paymentId: string,
   payload: CreateRefundPayload,
 ): Promise<ApiResponse<AdminRefund>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockIssueRefund(paymentId, payload);
-    if (mock) return mock;
-  }
   return apiClient(`/payments/${paymentId}/refunds`, {
     method: "POST",
     body: payload,
@@ -319,10 +258,6 @@ export const getAdminAnalytics = async (params?: {
   from?: string;
   to?: string;
 }): Promise<ApiResponse<AdminAnalyticsData>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockGetAnalytics();
-    if (mock) return mock;
-  }
   return apiClient("/analytics/admin", {
     method: "GET",
     query: cleanParams(params),
@@ -345,10 +280,6 @@ export const getAiEvaluations = async (params?: {
   page?: number;
   limit?: number;
 }): Promise<ApiResponse<AiEvaluation[]>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockGetAiEvaluations(params?.status);
-    if (mock) return mock;
-  }
   return apiClient("/ai/evaluations", {
     method: "GET",
     query: cleanParams(params),
@@ -359,10 +290,6 @@ export const reviewAiEvaluation = async (
   evaluationId: string,
   payload: ReviewAiEvaluationPayload,
 ): Promise<ApiResponse<AiEvaluation>> => {
-  if (isDevMockDataEnabled()) {
-    const mock = await mockReviewAiEvaluation(evaluationId, payload);
-    if (mock) return mock;
-  }
   return apiClient(`/ai/evaluations/${evaluationId}/review`, {
     method: "PATCH",
     body: payload,

@@ -1,7 +1,7 @@
 import httpStatus from "http-status";
 import { Prisma } from "../../../generated/prisma/client.js";
-import { prisma } from "../../app/lib/prisma.js";
-import { AppError } from "../../app/utils/AppError.js";
+import { prisma } from "../../lib/prisma.js";
+import { AppError } from "../../utils/AppError.js";
 import type { CourseActor } from "../course/course.service.js";
 import { getProgressForCourses } from "../enrollment/enrollment.service.js";
 import type { UpdateLessonProgressInput } from "./progress.validation.js";

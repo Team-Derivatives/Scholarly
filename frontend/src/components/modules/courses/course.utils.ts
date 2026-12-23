@@ -69,7 +69,7 @@ export function resolveSortParams(sort: CourseSortOption): {
 } {
   switch (sort) {
     case "popular":
-      return { sortBy: "enrollments", sortOrder: "desc" };
+      return { sortBy: "popularity", sortOrder: "desc" };
     case "price_asc":
       return { sortBy: "price", sortOrder: "asc" };
     case "price_desc":

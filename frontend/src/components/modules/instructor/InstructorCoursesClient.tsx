@@ -90,54 +90,41 @@ export function InstructorCoursesClient() {
     [categoriesQuery.data],
   );
 
+  const trimmedSearch = searchQuery.trim();
   const coursesQuery = useInstructorCourses({
     status: statusFilter === "ALL" ? undefined : statusFilter,
+    categoryId: categoryFilter === "ALL" ? undefined : categoryFilter,
+    search: trimmedSearch || undefined,
     page,
     limit,
   });
 
   const statusMutation = useUpdateInstructorCourseStatus();
 
-  const rawCourses = useMemo(
+  const filteredCourses = useMemo(
     () => coursesQuery.data?.data ?? [],
     [coursesQuery.data],
   );
 
-  // shortcut: client-side search & category filter on current page because GET /courses/instructor/my only supports status, page, limit
-  const filteredCourses = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return rawCourses.filter((course) => {
-      if (categoryFilter !== "ALL" && course.categoryId !== categoryFilter) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        course.title.toLowerCase().includes(q) ||
-        course.slug.toLowerCase().includes(q) ||
-        (course.category?.name?.toLowerCase().includes(q) ?? false)
-      );
-    });
-  }, [categoryFilter, rawCourses, searchQuery]);
-
   const meta = coursesQuery.data?.meta;
-  const totalCount = meta?.total ?? rawCourses.length;
+  const totalCount = meta?.total ?? filteredCourses.length;
   const totalPages = meta?.totalPages ?? Math.max(1, Math.ceil(totalCount / limit));
 
   const summary = useMemo(() => {
-    const totalStudents = rawCourses.reduce(
+    const totalStudents = filteredCourses.reduce(
       (sum, c) => sum + (c.enrolledCount ?? c._count?.enrollments ?? 0),
       0,
     );
-    const hasStudents = rawCourses.some(
+    const hasStudents = filteredCourses.some(
       (c) =>
         typeof c.enrolledCount === "number" ||
         typeof c._count?.enrollments === "number",
     );
-    const totalGross = rawCourses.reduce(
+    const totalGross = filteredCourses.reduce(
       (sum, c) => sum + (typeof c.grossRevenue === "number" ? c.grossRevenue : 0),
       0,
     );
-    const hasGross = rawCourses.some((c) => typeof c.grossRevenue === "number");
+    const hasGross = filteredCourses.some((c) => typeof c.grossRevenue === "number");
 
     if (hasStudents && hasGross) {
       return `${totalStudents.toLocaleString()} students · ${formatCurrency(totalGross)} gross`;
@@ -146,7 +133,7 @@ export function InstructorCoursesClient() {
       return `${totalStudents.toLocaleString()} students`;
     }
     return `${totalCount} course${totalCount === 1 ? "" : "s"}`;
-  }, [rawCourses, totalCount]);
+  }, [filteredCourses, totalCount]);
 
   const selectedCategoryLabel =
     categoryFilter === "ALL"
@@ -170,7 +157,10 @@ export function InstructorCoursesClient() {
               <input
                 type="search"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search your courses..."
                 aria-label="Search your courses"
                 className="h-full w-full bg-transparent text-[12.5px] text-foreground placeholder:text-muted-foreground focus:outline-none"
@@ -219,7 +209,10 @@ export function InstructorCoursesClient() {
           <Select
             value={categoryFilter}
             onValueChange={(value) => {
-              if (value !== null) setCategoryFilter(value);
+              if (value !== null) {
+                setCategoryFilter(value);
+                setPage(1);
+              }
             }}
           >
             <SelectTrigger
@@ -380,9 +373,16 @@ export function InstructorCoursesClient() {
                       </td>
 
                       <td className="py-3 pr-3 font-mono text-[12.5px] font-semibold text-foreground tabular-nums">
-                        {typeof enrolled === "number"
-                          ? enrolled.toLocaleString()
-                          : "—"}
+                        {typeof enrolled === "number" ? (
+                          <Link
+                            href={`/instructor/students?courseId=${course.id}`}
+                            className="transition-colors hover:text-primary hover:underline"
+                          >
+                            {enrolled.toLocaleString()}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
                       </td>
 
                       <td className="py-3 pr-3">
