@@ -1,0 +1,1498 @@
+{
+  "info": {
+    "_postman_id": "1f9bfa18-3ea8-43fb-82fe-b09d908fb276",
+    "name": "Scholarly",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "27543283",
+    "_collection_link": "https://go.postman.co/collection/27543283-1f9bfa18-3ea8-43fb-82fe-b09d908fb276?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Categories",
+      "item": [
+        {
+          "name": "List all categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/categories",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search categories (case-insensitive)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/categories?search=Dev",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "categories"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Dev"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get category by valid ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/categories/8885c5e6-d058-4654-b1cc-c010e1b5be76",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "categories",
+                "8885c5e6-d058-4654-b1cc-c010e1b5be76"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Error case — Invalid UUID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/categories/not-a-uuid",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "categories",
+                "not-a-uuid"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add a new category",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Cookie Test Category\",\r\n  \"description\": \"Testing cookie auth\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/categories",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register a student",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Test User\",\r\n  \"email\": \"sajid.mahmud.test@gmail.com\",\r\n  \"password\": \"12345678\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/auth/sign-up/email",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "sign-up",
+                "email"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login a student",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"sajid.mahmud.test@gmail.com\",\r\n  \"password\": \"12345678\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/auth/sign-in/email",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "sign-in",
+                "email"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login an admin",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"admin@scholarly.dev\",\r\n  \"password\": \"Admin@12345\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/auth/sign-in/email",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "sign-in",
+                "email"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login an Instructor",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"instructor@scholarly.dev\",\r\n  \"password\": \"Instructor@12345\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/auth/sign-in/email",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "sign-in",
+                "email"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Email OTP",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"sajid.mahmud.test@gmail.com\",\r\n  \"otp\": \"063944\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/auth/verify-otp",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "verify-otp"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sign out",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{json_web_token_0e32}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{bearer_token_135b}}",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"refreshToken\": \"<paste-refreshToken-from-login>\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/auth/sign-out",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "sign-out"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Courses",
+      "item": [
+        {
+          "name": "List published courses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "react",
+                  "disabled": true
+                },
+                {
+                  "key": "minPrice",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "maxPrice",
+                  "value": "100",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Instructor's own courses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "react",
+                  "disabled": true
+                },
+                {
+                  "key": "minPrice",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "maxPrice",
+                  "value": "100",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Course details by ID or slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses/95a9919c-5be2-4059-ba49-b8628280905e",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses",
+                "95a9919c-5be2-4059-ba49-b8628280905e"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "react",
+                  "disabled": true
+                },
+                {
+                  "key": "minPrice",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "maxPrice",
+                  "value": "100",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create new course",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "// {\r\n//     \"title\": \"TypeScript Masterclass\",\r\n//     \"categoryId\": \"8885c5e6-d058-4654-b1cc-c010e1b5be76\",\r\n//     \"description\": \"Learn TS from scratch\",\r\n//     \"thumbnail\": \"https://example.com/thumb.png\",\r\n//     \"price\": 49.99\r\n// }\r\n\r\n// {\r\n//   \"title\": \"Next.js Fullstack Guide\",\r\n//   \"price\": 29.99,\r\n//   \"learningOutcomes\": [\r\n//     \"Build App Router applications\",\r\n//     \"Deploy with Prisma and PostgreSQL\"\r\n//   ]\r\n// }\r\n\r\n{\r\n    \"title\": \"Node.js and Express Basics\",\r\n    \"categoryId\": \"8885c5e6-d058-4654-b1cc-c010e1b5be76\",\r\n    \"description\": \"Learn Node.js from scratch\",\r\n    \"thumbnail\": \"https://example.com/thumb.png\",\r\n    \"price\": 0,\r\n    \"learningOutcomes\": [\r\n    \"Build Basic Server with Node.js\",\r\n    \"Run server with express.js\"\r\n  ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update course",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"title\": \"Updated TS Masterclass\",\r\n    \"price\": 59.99\r\n}\r\n\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses/0bbb2ea8-1032-45f3-9590-7d582cbbd82c",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses",
+                "0bbb2ea8-1032-45f3-9590-7d582cbbd82c"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update course Status",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"status\": \"PUBLISHED\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses/0bbb2ea8-1032-45f3-9590-7d582cbbd82c/status",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses",
+                "0bbb2ea8-1032-45f3-9590-7d582cbbd82c",
+                "status"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete a course",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"status\": \"PUBLISHED\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses/<courseId>",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses",
+                "<courseId>"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Module/Curriculam",
+      "item": [
+        {
+          "name": "Create a module",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"title\": \"Getting Started\",\r\n    \"description\": \"Intro module\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses/0bbb2ea8-1032-45f3-9590-7d582cbbd82c/modules",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses",
+                "0bbb2ea8-1032-45f3-9590-7d582cbbd82c",
+                "modules"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List of modules of a course",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses/0bbb2ea8-1032-45f3-9590-7d582cbbd82c/modules",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses",
+                "0bbb2ea8-1032-45f3-9590-7d582cbbd82c",
+                "modules"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update a module of a course",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"title\": \"Updated Module Title\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/modules/d933cf1c-2c95-4d61-b2a9-150cea1a5557",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "modules",
+                "d933cf1c-2c95-4d61-b2a9-150cea1a5557"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete a module",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/modules/<moduleId>",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "modules",
+                "<moduleId>"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Lesson",
+      "item": [
+        {
+          "name": "Add a lesson to a module",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "// {\r\n//   \"title\": \"Introduction to TypeScript\",\r\n//   \"content\": \"Lesson body text...\",\r\n//   \"videoUrl\": \"https://example.com/video.mp4\",\r\n//   \"duration\": 600,\r\n//   \"isPublished\": true\r\n// }\r\n\r\n{\r\n  \"title\": \"Course Overview 000\",\r\n  \"content\": \"Welcome to the course!\",\r\n  \"videoUrl\": \"https://example.com/preview2.mp4\",\r\n  \"duration\": 30,\r\n  \"isPublished\": true,\r\n  \"isPreview\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/modules/926f2399-bdf8-41ad-ad1b-93ceef0b6c4c/lessons",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "modules",
+                "926f2399-bdf8-41ad-ad1b-93ceef0b6c4c",
+                "lessons"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get a lesson by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"title\": \"Introduction to TypeScript\",\r\n  \"content\": \"Lesson body text...\",\r\n  \"videoUrl\": \"https://example.com/video.mp4\",\r\n  \"duration\": 600,\r\n  \"isPublished\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/lessons/2290adb4-ce35-4b55-bee8-025834d85489",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "lessons",
+                "2290adb4-ce35-4b55-bee8-025834d85489"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update a lesson by id",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"title\": \"Updated Introduction to TypeScript\",\r\n    \"isPublished\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/lessons/2290adb4-ce35-4b55-bee8-025834d85489",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "lessons",
+                "2290adb4-ce35-4b55-bee8-025834d85489"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lesson reorder",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "\r\n{\r\n  \"items\": [\r\n    { \"id\": \"<lessonId-1>\", \"orderIndex\": 2 },\r\n    { \"id\": \"<lessonId-2>\", \"orderIndex\": 1 }\r\n  ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/modules/d933cf1c-2c95-4d61-b2a9-150cea1a5557/lessons/reorder",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "modules",
+                "d933cf1c-2c95-4d61-b2a9-150cea1a5557",
+                "lessons",
+                "reorder"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lesson reorder",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/lessons/<lessonId>",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "lessons",
+                "<lessonId>"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Lesson summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/lessons/2290adb4-ce35-4b55-bee8-025834d85489/summary",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "lessons",
+                "2290adb4-ce35-4b55-bee8-025834d85489",
+                "summary"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cloudinary",
+      "item": [
+        {
+          "name": "Generate Upload Signature",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"folder\": \"avatars\",\r\n  \"resourceType\": \"image\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/uploads/sign",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "uploads",
+                "sign"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test the Signature with Cloudinary Multipart Upload",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/C:/Users/Md. Sadiq ibn Masud/Desktop/images.jpeg"
+                  ]
+                },
+                {
+                  "key": "api_key",
+                  "value": "557341372373839",
+                  "type": "text"
+                },
+                {
+                  "key": "timestamp",
+                  "value": "1797759537",
+                  "type": "text"
+                },
+                {
+                  "key": "signature",
+                  "value": "329efc866c8706cc09970c96060c6ec4c0bd6864",
+                  "type": "text"
+                },
+                {
+                  "key": "folder",
+                  "value": "scholarly/avatars",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "https://api.cloudinary.com/v1_1/dv9rn8pl0/image/upload",
+              "protocol": "https",
+              "host": [
+                "api",
+                "cloudinary",
+                "com"
+              ],
+              "path": [
+                "v1_1",
+                "dv9rn8pl0",
+                "image",
+                "upload"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Redis",
+      "item": [
+        {
+          "name": "Test MISS → HIT",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test Cache Invalidation on Course Update",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"title\": \"Updated again TS Masterclass\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses/0bbb2ea8-1032-45f3-9590-7d582cbbd82c",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses",
+                "0bbb2ea8-1032-45f3-9590-7d582cbbd82c"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Enrollment",
+      "item": [
+        {
+          "name": "Enrollment student in Free Course",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"courseId\": \"95a9919c-5be2-4059-ba49-b8628280905e\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/enrollments/free",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "enrollments",
+                "free"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "My Enrollment/s (Student)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"courseId\": \"95a9919c-5be2-4059-ba49-b8628280905e\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/enrollments/my?status=ACTIVE",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "enrollments",
+                "my"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "ACTIVE"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "My Enrollment/s (Instructors/Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses/a5cec366-d7c4-4529-bdab-3ed81d3d7745/enrollments?status=ACTIVE&search=test&page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses",
+                "a5cec366-d7c4-4529-bdab-3ed81d3d7745",
+                "enrollments"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "ACTIVE"
+                },
+                {
+                  "key": "search",
+                  "value": "test"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Enrollment status (Instructor/Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"status\": \"COMPLETED\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/enrollments/<enrollmentId>/status",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "enrollments",
+                "<enrollmentId>",
+                "status"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete and Enrollment (Instructor/Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/enrollments/<enrollmentId>",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "enrollments",
+                "<enrollmentId>"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Enrolled Student Course Player",
+      "item": [
+        {
+          "name": "Student Course Player",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses/a5cec366-d7c4-4529-bdab-3ed81d3d7745/learn",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses",
+                "a5cec366-d7c4-4529-bdab-3ed81d3d7745",
+                "learn"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Un-Complete One Lesson",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "// Un-Complete One Lesson → Enrollment Reverts to ACTIVE\r\n{\r\n  \"progressPercentage\": 40,\r\n  \"isCompleted\": false\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/lessons/1940ef51-ff17-4d0b-9de0-06e354d49eb7/progress",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "lessons",
+                "1940ef51-ff17-4d0b-9de0-06e354d49eb7",
+                "progress"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Complete Every Lesson Copy",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "// repeat for each published lesson in the course\r\n\r\n{\r\n  \"progressPercentage\": 100\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/lessons/1940ef51-ff17-4d0b-9de0-06e354d49eb7/progress",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "lessons",
+                "1940ef51-ff17-4d0b-9de0-06e354d49eb7",
+                "progress"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Attendance",
+      "item": [
+        {
+          "name": "Create Attendance Session (Owner Instructor)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"lessonId\": \"1940ef51-ff17-4d0b-9de0-06e354d49eb7\",\r\n  \"title\": \"Week 1 Live Session\",\r\n  \"sessionDate\": \"2026-12-21T14:00:00Z\",\r\n  \"records\": [\r\n    { \"studentId\": \"b6fe05d0-393d-451c-8755-f0635a7f07b7\", \"status\": \"PRESENT\" }\r\n  ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses/a5cec366-d7c4-4529-bdab-3ed81d3d7745/attendance-sessions",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses",
+                "a5cec366-d7c4-4529-bdab-3ed81d3d7745",
+                "attendance-sessions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Attendance Record",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"status\": \"LATE\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/attendance-records/bb392eac-680e-478e-996e-8ffb73031f2e",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "attendance-records",
+                "bb392eac-680e-478e-996e-8ffb73031f2e"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Attendance Session",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/attendance-sessions/<sessionId>",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "attendance-sessions",
+                "<sessionId>"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Course Attendance Sessions & Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses/a5cec366-d7c4-4529-bdab-3ed81d3d7745/attendance-sessions?from=2026-12-01&to=2026-12-31&page=1&limit=20",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses",
+                "a5cec366-d7c4-4529-bdab-3ed81d3d7745",
+                "attendance-sessions"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-31"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Single Attendance Session",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/attendance-sessions/ff6c6146-0e94-46e8-a230-38b4f58df68b",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "attendance-sessions",
+                "ff6c6146-0e94-46e8-a230-38b4f58df68b"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Student's Own Course Attendance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/courses/a5cec366-d7c4-4529-bdab-3ed81d3d7745/attendance/me",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "courses",
+                "a5cec366-d7c4-4529-bdab-3ed81d3d7745",
+                "attendance",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "bearer_token_135b",
+      "secret": true
+    },
+    {
+      "key": "json_web_token_0e32",
+      "secret": true
+    }
+  ]
+}
