@@ -1,0 +1,8 @@
+model LessonEmbedding {
+    id        String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+    content   String?
+    metadata  Json?
+    embedding Unsupported("vector")
+
+    @@map("lesson_embeddings")
+}
