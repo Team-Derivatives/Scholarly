@@ -12,7 +12,7 @@ import { notFound } from "./middlewares/notFound.js";
 // import { requestContextMiddleware } from "./app/middlewares/requestContext";
 // import { AuthRoutes } from "./app/modules/auth/auth.route";
 import categoryRoutes from "./modules/category/category.route.js";
-import authRoutes from "./modules/routes/auth.routes.js";
+import authRoutes from "./modules/auth/auth.routes.js";
 import userRoutes from "./modules/user/user.route.js";
 import courseRoutes from "./modules/course/course.route.js";
 import curriculumRoutes from "./modules/curriculum/curriculum.route.js";
@@ -20,6 +20,9 @@ import enrollmentRoutes from "./modules/enrollment/enrollment.route.js";
 import progressRoutes from "./modules/progress/progress.route.js";
 import attendanceRoutes from "./modules/attendance/attendance.route.js";
 import uploadRoutes from "./modules/upload/upload.route.js";
+import { ChatRoutes } from "./modules/chat/chat.route";
+
+
 
 
 const app: Application = express();
@@ -77,6 +80,7 @@ app.use("/api/v1/uploads", uploadRoutes);
 app.use("/api/v1", enrollmentRoutes);
 app.use("/api/v1", progressRoutes);
 app.use("/api/v1", attendanceRoutes);
+app.use("/api/v1/ai/chat", ChatRoutes);
 
 
 
