@@ -5,7 +5,7 @@ import {
   MessagesPlaceholder,
 } from "@langchain/core/prompts";
 import httpStatus from "http-status";
-import { chatModel } from "../../lib/llm";
+import { chatModel, openRouterChatModel } from "../../lib/llm";
 import { prisma } from "../../lib/prisma";
 import { redis } from "../../lib/redis";
 import { vectorStore } from "../../lib/vectorStore";
@@ -33,12 +33,18 @@ type TStoreMessage = { role: "human" | "ai"; content: string };
 const historyKey = (sessionId: string) => `chat:session:${sessionId}`;
 
 const getHistory = async (sessionId: string): Promise<TStoreMessage[]> => {
-  const raw = await redis.get(historyKey(sessionId));
-  if (raw) {
-    return JSON.parse(raw) as TStoreMessage[];
+  try {
+    const raw = await redis.get(historyKey(sessionId));
+    if (raw) {
+      return JSON.parse(raw) as TStoreMessage[];
+    }
+  } catch (error) {
+    console.warn(
+      "Chat: Redis read failed, falling back to DB:",
+      error instanceof Error ? error.message : error,
+    );
   }
 
-  // Fallback to DB if Redis cache expired
   const dbMessages = await prisma.chatMessage.findMany({
     where: { chatSessionId: sessionId },
     orderBy: { createdAt: "desc" },
@@ -46,19 +52,43 @@ const getHistory = async (sessionId: string): Promise<TStoreMessage[]> => {
     select: { sender: true, message: true },
   });
 
-  return dbMessages.reverse().map((item) => ({
+  const history: TStoreMessage[] = dbMessages.reverse().map((item) => ({
     role: item.sender === SENDER.STUDENT ? "human" : "ai",
     content: item.message,
   }));
+
+  if (history.length) {
+    await saveHistory(sessionId, history);
+  }
+
+  return history;
 };
 
 const saveHistory = async (sessionId: string, history: TStoreMessage[]) => {
-  await redis.set(
-    historyKey(sessionId),
-    JSON.stringify(history.slice(-MAX_HISTORY_MESSAGE)),
-    "EX",
-    HISTORY_TTL_SECONDS,
-  );
+  try {
+    await redis.set(
+      historyKey(sessionId),
+      JSON.stringify(history.slice(-MAX_HISTORY_MESSAGE)),
+      "EX",
+      HISTORY_TTL_SECONDS,
+    );
+  } catch (error) {
+    console.warn(
+      "Chat: Redis write failed:",
+      error instanceof Error ? error.message : error,
+    );
+  }
+};
+
+const deleteHistory = async (sessionId: string) => {
+  try {
+    await redis.del(historyKey(sessionId));
+  } catch (error) {
+    console.warn(
+      "Chat: Redis delete failed:",
+      error instanceof Error ? error.message : error,
+    );
+  }
 };
 
 const toLangChainMessages = (history: TStoreMessage[]) =>
@@ -76,12 +106,19 @@ const condenseQuestionChain = ChatPromptTemplate.fromMessages([
   .pipe(chatModel)
   .pipe(new StringOutputParser());
 
-const answerChain = ChatPromptTemplate.fromMessages([
+const answerPrompt = ChatPromptTemplate.fromMessages([
   ["system", CHAT_SYSTEM_PROMPT],
   new MessagesPlaceholder("history"),
   ["human", "{question}"],
-])
+]);
+
+const answerChain = answerPrompt
   .pipe(chatModel)
+  .pipe(new StringOutputParser());
+
+// Uses openRouterChatModel directly so SSE yields real incremental chunks
+const answerStreamChain = answerPrompt
+  .pipe(openRouterChatModel)
   .pipe(new StringOutputParser());
 
 const assertSessionOwnership = async (studentId: string, sessionId: string) => {
@@ -120,7 +157,7 @@ const retrieveLessonIds = async (
       .filter((id): id is string => Boolean(id));
 
     if (ids.length) {
-      return ids;
+      return [...new Set(ids)];
     }
   } catch (error) {
     console.warn(
@@ -129,7 +166,6 @@ const retrieveLessonIds = async (
     );
   }
 
-  // Fallback: Prisma keyword search when embedding API is down/degraded
   const keywords = searchQuery
     .split(/\s+/)
     .map((word) => word.replace(/[^a-zA-Z0-9]/g, "").trim())
@@ -157,15 +193,20 @@ const retrieveLessonIds = async (
   return fallbackLessons.map((lesson) => lesson.id);
 };
 
-const getPublishedLessonsByIds = async (lessonIds: string[]) => {
-  if (!lessonIds.length) {
+const getPublishedLessonsByIds = async (
+  lessonIds: string[],
+  courseId?: string | null,
+) => {
+  const uniqueIds = [...new Set(lessonIds)];
+  if (!uniqueIds.length) {
     return [];
   }
 
   const lessons = await prisma.lesson.findMany({
     where: {
-      id: { in: lessonIds },
+      id: { in: uniqueIds },
       isPublished: true,
+      ...(courseId ? { module: { courseId } } : {}),
     },
     select: {
       id: true,
@@ -181,14 +222,14 @@ const getPublishedLessonsByIds = async (lessonIds: string[]) => {
     },
   });
 
-  return lessonIds
+  return uniqueIds
     .map((id) => lessons.find((lesson) => lesson.id === id))
     .filter((lesson): lesson is (typeof lessons)[number] => Boolean(lesson));
 };
 
 type TChatLesson = Awaited<ReturnType<typeof getPublishedLessonsByIds>>[number];
 
-const buildContext = (lessons: TChatLesson[]) => {
+const buildLessonContext = (lessons: TChatLesson[]) => {
   if (!lessons.length) {
     return "No matching course lessons were found.";
   }
@@ -204,6 +245,143 @@ const buildContext = (lessons: TChatLesson[]) => {
         .join("\n"),
     )
     .join("\n\n");
+};
+
+const getStudentLearningContext = async (
+  studentId: string,
+  courseId?: string | null,
+) => {
+  const [gaps, recommendations] = await Promise.all([
+    prisma.learningGap.findMany({
+      where: {
+        studentId,
+        ...(courseId ? { courseId } : {}),
+      },
+      orderBy: { detectedAt: "desc" },
+      take: 5,
+      select: { topic: true, description: true, masteryScore: true },
+    }),
+    prisma.recommendation.findMany({
+      where: {
+        studentId,
+        isCompleted: false,
+        ...(courseId ? { courseId } : {}),
+      },
+      orderBy: { createdAt: "desc" },
+      take: 3,
+      select: { title: true, reason: true },
+    }),
+  ]);
+
+  const gapText = gaps.length
+    ? gaps
+        .map(
+          (g) =>
+            `- ${g.topic ?? "General"} (mastery: ${g.masteryScore !== null ? g.masteryScore.toString() : "N/A"}): ${g.description ?? ""}`,
+        )
+        .join("\n")
+    : "None detected.";
+
+  const recText = recommendations.length
+    ? recommendations
+        .map((r) => `- ${r.title ?? "Study item"}: ${r.reason ?? ""}`)
+        .join("\n")
+    : "None pending.";
+
+  return `Student Learning Gaps:\n${gapText}\n\nPending Recommendations:\n${recText}`;
+};
+
+const prepareChatTurn = async (
+  studentId: string,
+  session: { id: string; courseId: string | null },
+  history: TStoreMessage[],
+  message: string,
+) => {
+  const historyMessages = toLangChainMessages(history);
+  const searchQuery = history.length
+    ? await condenseQuestionChain.invoke({
+        history: historyMessages,
+        question: message,
+      })
+    : message;
+
+  const lessonIds = await retrieveLessonIds(searchQuery, session.courseId);
+  const [lessons, studentContext] = await Promise.all([
+    getPublishedLessonsByIds(lessonIds, session.courseId),
+    getStudentLearningContext(studentId, session.courseId),
+  ]);
+
+  return {
+    historyMessages,
+    lessons,
+    context: `${buildLessonContext(lessons)}\n\n${studentContext}`,
+  };
+};
+
+const persistChatTurn = async (params: {
+  session: { id: string; title: string | null };
+  history: TStoreMessage[];
+  question: string;
+  answer: string;
+  lessons: TChatLesson[];
+}): Promise<IChatResponse> => {
+  const { session, history, question, answer, lessons } = params;
+
+  const nextTitle =
+    history.length === 0 && (!session.title || session.title === "New Chat")
+      ? question.slice(0, 80)
+      : undefined;
+
+  const userCreatedAt = new Date();
+  const aiCreatedAt = new Date(userCreatedAt.getTime() + 1);
+
+  const { userMessage, aiMessage } = await prisma.$transaction(async (tx) => {
+    const createdUser = await tx.chatMessage.create({
+      data: {
+        chatSessionId: session.id,
+        sender: SENDER.STUDENT,
+        message: question,
+        createdAt: userCreatedAt,
+      },
+    });
+
+    const createdAi = await tx.chatMessage.create({
+      data: {
+        chatSessionId: session.id,
+        sender: SENDER.AI,
+        message: answer,
+        createdAt: aiCreatedAt,
+      },
+    });
+
+    await tx.chatSession.update({
+      where: { id: session.id },
+      data: {
+        updatedAt: aiCreatedAt,
+        ...(nextTitle ? { title: nextTitle } : {}),
+      },
+    });
+
+    return { userMessage: createdUser, aiMessage: createdAi };
+  });
+
+  await saveHistory(session.id, [
+    ...history,
+    { role: "human", content: question },
+    { role: "ai", content: answer },
+  ]);
+
+  return {
+    sessionId: session.id,
+    userMessage,
+    aiMessage,
+    sources: lessons.map((lesson) => ({
+      id: lesson.id,
+      title: lesson.title,
+      moduleId: lesson.moduleId,
+      courseId: lesson.module.courseId,
+    })),
+  };
 };
 
 const createSession = async (
@@ -267,12 +445,11 @@ const getSessions = async (
 const deleteSession = async (studentId: string, sessionId: string) => {
   await assertSessionOwnership(studentId, sessionId);
 
-  // Cascades chat_messages via onDelete: Cascade
   await prisma.chatSession.delete({
     where: { id: sessionId },
   });
 
-  await redis.del(historyKey(sessionId));
+  await deleteHistory(sessionId);
 };
 
 const getMessages = async (
@@ -316,67 +493,28 @@ const sendMessage = async (
 ): Promise<IChatResponse> => {
   const session = await assertSessionOwnership(studentId, sessionId);
   const history = await getHistory(sessionId);
-  const historyMessages = toLangChainMessages(history);
 
   try {
-    const searchQuery = history.length
-      ? await condenseQuestionChain.invoke({
-          history: historyMessages,
-          question: payload.message,
-        })
-      : payload.message;
-
-    const lessonIds = await retrieveLessonIds(searchQuery, session.courseId);
-    const lessons = await getPublishedLessonsByIds(lessonIds);
-
-    const userMessage = await prisma.chatMessage.create({
-      data: {
-        chatSessionId: sessionId,
-        sender: SENDER.STUDENT,
-        message: payload.message,
-      },
-    });
+    const { historyMessages, lessons, context } = await prepareChatTurn(
+      studentId,
+      session,
+      history,
+      payload.message,
+    );
 
     const answer = await answerChain.invoke({
-      context: buildContext(lessons),
+      context,
       history: historyMessages,
       question: payload.message,
     });
 
-    const aiMessage = await prisma.$transaction(async (tx) => {
-      const created = await tx.chatMessage.create({
-        data: {
-          chatSessionId: sessionId,
-          sender: SENDER.AI,
-          message: answer,
-        },
-      });
-
-      await tx.chatSession.update({
-        where: { id: sessionId },
-        data: { updatedAt: new Date() },
-      });
-
-      return created;
+    return persistChatTurn({
+      session,
+      history,
+      question: payload.message,
+      answer,
+      lessons,
     });
-
-    await saveHistory(sessionId, [
-      ...history,
-      { role: "human", content: payload.message },
-      { role: "ai", content: answer },
-    ]);
-
-    return {
-      sessionId,
-      userMessage,
-      aiMessage,
-      sources: lessons.map((lesson) => ({
-        id: lesson.id,
-        title: lesson.title,
-        moduleId: lesson.moduleId,
-        courseId: lesson.module.courseId,
-      })),
-    };
   } catch (error) {
     if (error instanceof AppError) throw error;
     console.error("Chat: failed to generate answer", error);
@@ -395,29 +533,17 @@ const sendMessageStream = async (
 ): Promise<IChatResponse> => {
   const session = await assertSessionOwnership(studentId, sessionId);
   const history = await getHistory(sessionId);
-  const historyMessages = toLangChainMessages(history);
 
   try {
-    const searchQuery = history.length
-      ? await condenseQuestionChain.invoke({
-          history: historyMessages,
-          question: payload.message,
-        })
-      : payload.message;
+    const { historyMessages, lessons, context } = await prepareChatTurn(
+      studentId,
+      session,
+      history,
+      payload.message,
+    );
 
-    const lessonIds = await retrieveLessonIds(searchQuery, session.courseId);
-    const lessons = await getPublishedLessonsByIds(lessonIds);
-
-    const userMessage = await prisma.chatMessage.create({
-      data: {
-        chatSessionId: sessionId,
-        sender: SENDER.STUDENT,
-        message: payload.message,
-      },
-    });
-
-    const stream = await answerChain.stream({
-      context: buildContext(lessons),
+    const stream = await answerStreamChain.stream({
+      context,
       history: historyMessages,
       question: payload.message,
     });
@@ -428,40 +554,13 @@ const sendMessageStream = async (
       onToken(chunk);
     }
 
-    const aiMessage = await prisma.$transaction(async (tx) => {
-      const created = await tx.chatMessage.create({
-        data: {
-          chatSessionId: sessionId,
-          sender: SENDER.AI,
-          message: fullAnswer,
-        },
-      });
-
-      await tx.chatSession.update({
-        where: { id: sessionId },
-        data: { updatedAt: new Date() },
-      });
-
-      return created;
+    return persistChatTurn({
+      session,
+      history,
+      question: payload.message,
+      answer: fullAnswer,
+      lessons,
     });
-
-    await saveHistory(sessionId, [
-      ...history,
-      { role: "human", content: payload.message },
-      { role: "ai", content: fullAnswer },
-    ]);
-
-    return {
-      sessionId,
-      userMessage,
-      aiMessage,
-      sources: lessons.map((lesson) => ({
-        id: lesson.id,
-        title: lesson.title,
-        moduleId: lesson.moduleId,
-        courseId: lesson.module.courseId,
-      })),
-    };
   } catch (error) {
     if (error instanceof AppError) throw error;
     console.error("Chat stream: failed to generate answer", error);

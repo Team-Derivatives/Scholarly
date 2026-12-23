@@ -1,5 +1,7 @@
 import z from "zod";
 
+export const UuidParamZodSchema = z.uuid("Id Must Be A Valid UUID");
+
 export const CreateChatSessionZodSchema = z.object({
   courseId: z.uuid("Course Id Must Be A Valid UUID").optional(),
   title: z
