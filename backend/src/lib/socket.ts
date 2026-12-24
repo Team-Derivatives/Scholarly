@@ -2,6 +2,7 @@ import type { Server as HttpServer } from "node:http";
 import { jwtVerify } from "jose";
 import { Server, type Socket } from "socket.io";
 import config from "../config/index.js";
+import { auth } from "./better-auth.js";
 import { prisma } from "./prisma.js";
 
 const secret = process.env.ACCESS_TOKEN_SECRET;
@@ -21,40 +22,56 @@ interface AuthenticatedSocket extends Socket {
 }
 
 export const initSocket = (httpServer: HttpServer): Server => {
-	const frontendUrl = config.frontend_url
-		? config.frontend_url.replace(/\/$/, "")
-		: "*";
+	const allowedOrigins = (config.frontend_url ?? "")
+		.split(",")
+		.map((origin) => origin.trim().replace(/\/$/, ""))
+		.filter(Boolean);
 
 	io = new Server(httpServer, {
 		cors: {
-			origin: frontendUrl,
+			// Never combine "*" with credentials: true in browsers
+			origin: allowedOrigins.length > 0 ? allowedOrigins : true,
 			credentials: true,
 		},
 	});
 
-	// Handshake authentication middleware
+	// Handshake authentication middleware (Bearer JWT or Better Auth cookie)
 	io.use(async (socket: AuthenticatedSocket, next) => {
 		try {
 			const authToken =
 				socket.handshake.auth?.token ||
 				socket.handshake.headers.authorization?.replace(/^Bearer\s+/i, "");
 
-			if (!authToken) {
+			let userId: string | undefined;
+
+			if (authToken) {
+				const { payload } = await jwtVerify(authToken, jwtSecret, {
+					algorithms: ["HS256"],
+					issuer: JWT_ISSUER,
+					audience: JWT_AUDIENCE,
+				});
+
+				if (typeof payload.sub !== "string" || payload.tokenType !== "access") {
+					return next(new Error("Invalid access token payload"));
+				}
+
+				userId = payload.sub;
+			} else if (socket.handshake.headers.cookie?.includes("better-auth.session_token")) {
+				const session = await auth.api.getSession({
+					headers: new Headers({ cookie: socket.handshake.headers.cookie }),
+				});
+
+				if (!session?.user?.id) {
+					return next(new Error("Invalid or expired session cookie"));
+				}
+
+				userId = session.user.id;
+			} else {
 				return next(new Error("Authentication token required"));
 			}
 
-			const { payload } = await jwtVerify(authToken, jwtSecret, {
-				algorithms: ["HS256"],
-				issuer: JWT_ISSUER,
-				audience: JWT_AUDIENCE,
-			});
-
-			if (typeof payload.sub !== "string" || payload.tokenType !== "access") {
-				return next(new Error("Invalid access token payload"));
-			}
-
 			const user = await prisma.user.findUnique({
-				where: { id: payload.sub },
+				where: { id: userId },
 				select: { id: true, role: true, isActive: true },
 			});
 
@@ -81,13 +98,6 @@ export const initSocket = (httpServer: HttpServer): Server => {
 		});
 	});
 
-	return io;
-};
-
-export const getIO = (): Server => {
-	if (!io) {
-		throw new Error("Socket.io has not been initialized!");
-	}
 	return io;
 };
 

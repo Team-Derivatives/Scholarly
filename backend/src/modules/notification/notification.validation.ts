@@ -1,4 +1,4 @@
-import  { notification_type } from "../../../generated/prisma/client";
+import  { notification_type } from "../../../generated/prisma/client.js";
 import { z } from "zod";
 
 const notificationIdParamSchema = z.object({

@@ -306,6 +306,7 @@ export interface AiEvaluation {
   suggestedScore?: number | null;
   finalScore?: number | null;
   feedback?: string | null;
+  modelName?: string | null;
   status: AiEvaluationStatus;
   createdAt?: string;
   reviewedAt?: string | null;

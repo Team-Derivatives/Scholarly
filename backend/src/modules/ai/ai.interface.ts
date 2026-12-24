@@ -2,7 +2,7 @@ import type {
   ai_evaluation_status,
   ai_generation_type,
   user_role,
-} from "../../../generated/prisma/enums";
+} from "../../../generated/prisma/enums.js";
 
 export interface IAuthUser {
   id: string;
@@ -30,14 +30,15 @@ export interface ICreateAIEvaluationPayload {
   studentId?: string;
   attemptId?: string;
   submissionId?: string;
-  questionText: string;
-  studentAnswer: string;
+  questionText?: string;
+  studentAnswer?: string;
   rubric?: string;
   maxScore?: number;
 }
 
 export interface IReviewAIEvaluationPayload {
   status: Exclude<ai_evaluation_status, "PENDING">;
+  finalScore?: number;
   suggestedScore?: number;
   feedback?: string;
 }
