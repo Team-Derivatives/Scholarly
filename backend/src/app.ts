@@ -1,3 +1,4 @@
+import { toNodeHandler } from "better-auth/node";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import type { Application, Request, Response } from "express";
@@ -5,23 +6,35 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import httpStatus from "http-status";
+
 import config from "./config/index.js";
-// import { globalRateLimiter } from "./app/middlewares/rateLimiter";
-// import { getBkashIdToken } from "./app/lib/bkash";
+import { auth } from "./lib/better-auth.js";
 import { globalErrorHandler } from "./middlewares/globalErrorHandler.js";
 import { notFound } from "./middlewares/notFound.js";
+// import { globalRateLimiter } from "./app/middlewares/rateLimiter";
+// import { getBkashIdToken } from "./app/lib/bkash";
 
+import { AIRoutes } from "./modules/ai/ai.route.js";
+import { AssignmentRoutes } from "./modules/assignment/assignment.route.js";
+import attendanceRoutes from "./modules/attendance/attendance.route.js";
 import { orderRoutes } from "./modules/orders/order.routes.js";
 import { paymentRoutes } from "./modules/payment/payment.route.js";
 import categoryRoutes from "./modules/category/category.route.js";
 import authRoutes from "./modules/auth/auth.routes.js";
-
+import categoryRoutes from "./modules/category/category.route.js";
+import { ChatRoutes } from "./modules/chat/chat.route.js";
 import courseRoutes from "./modules/course/course.route.js";
 import curriculumRoutes from "./modules/curriculum/curriculum.route.js";
 import enrollmentRoutes from "./modules/enrollment/enrollment.route.js";
+import { GradingRoutes } from "./modules/grading/grading.route.js";
+import notificationRoutes from "./modules/notification/notification.route.js";
+import { orderRoutes } from "./modules/orders/order.routes.js";
+import { paymentRoutes } from "./modules/payment/payment.route.js";
 import progressRoutes from "./modules/progress/progress.route.js";
-import attendanceRoutes from "./modules/attendance/attendance.route.js";
+import { QuizRoutes } from "./modules/quiz/quiz.route.js";
+import { refundRoutes } from "./modules/refund/refund.route.js";
 import uploadRoutes from "./modules/upload/upload.route.js";
+import userRoutes from "./modules/users/users.route.js";
 import { ChatRoutes } from "./modules/chat/chat.route.js";
 import { AIRoutes } from "./modules/ai/ai.route.js";
 import notificationRoutes from "./modules/notification/notification.route.js";
@@ -46,6 +59,9 @@ app.use(
 	}),
 );
 
+const frontendUrl = config.frontend_url;
+// 	? config.frontend_url.replace(/\/$/, "")
+// 	: "";
 const allowedOrigins = (config.frontend_url ?? "")
 	.split(",")
 	.map((origin) => origin.trim().replace(/\/$/, ""))
@@ -88,7 +104,7 @@ app.use(cookieParser());
 
 // app.use(globalRateLimiter);
 
-app.get("/", async (req: Request, res: Response) => {
+app.get("/", async (_req: Request, res: Response) => {
 	res.status(httpStatus.OK).json({
 		success: true,
 		message: "Welcome to Scholarly backend",
@@ -100,6 +116,7 @@ app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/categories", categoryRoutes);
 app.use("/api/v1/orders", orderRoutes);
 app.use("/api/v1/webhooks", paymentRoutes);
+app.use("/api/v1", refundRoutes);
 
 app.use("/api/v1/courses", courseRoutes);
 app.use("/api/v1", curriculumRoutes);
