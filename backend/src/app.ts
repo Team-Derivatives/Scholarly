@@ -1,8 +1,8 @@
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import type { Application, Request, Response, NextFunction } from "express";
+import type { Application, Request, Response } from "express";
 import express from "express";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import httpStatus from "http-status";
 import config from "./config/index.js";
@@ -10,7 +10,6 @@ import config from "./config/index.js";
 // import { getBkashIdToken } from "./app/lib/bkash";
 import { globalErrorHandler } from "./middlewares/globalErrorHandler.js";
 import { notFound } from "./middlewares/notFound.js";
-
 
 import { orderRoutes } from "./modules/orders/order.routes.js";
 import { paymentRoutes } from "./modules/payment/payment.route.js";
@@ -33,7 +32,6 @@ import { AssignmentRoutes } from "./modules/assignment/assignment.route.js";
 import { QuizRoutes } from "./modules/quiz/quiz.route.js";
 import { GradingRoutes } from "./modules/grading/grading.route.js";
 import { CertificateRoutes } from "./modules/certificate/certificate.route.js";
-
 
 const app: Application = express();
 
@@ -69,7 +67,6 @@ app.use(
 		credentials: true,
 	}),
 );
-app.all("/auth/{*path}", toNodeHandler(auth));
 
 const aiRateLimiter = rateLimit({
 	windowMs: 60_000,
@@ -82,7 +79,9 @@ const aiRateLimiter = rateLimit({
 		message: "Too many AI requests. Please try again shortly.",
 	},
 });
+
 app.all("/auth/{*splat}", toNodeHandler(auth));
+
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
@@ -95,7 +94,6 @@ app.get("/", async (req: Request, res: Response) => {
 		message: "Welcome to Scholarly backend",
 	});
 });
-
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);
@@ -115,15 +113,7 @@ app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/assignments", AssignmentRoutes);
 app.use("/api/v1/quizzes", QuizRoutes);
 app.use("/api/v1/grades", GradingRoutes);
-
-
 app.use("/api/v1", CertificateRoutes);
-
-app.get("/api/v1/certificate-debug", (req, res) => {
-	res.json({ success: true, message: "Reached after certificate router" });
-});
-
-
 
 app.use(globalErrorHandler);
 app.use(notFound);
