@@ -183,3 +183,42 @@ export const refreshTokens = async (
 ) => {
   return rotateRefreshToken(refreshToken);
 };
+
+
+// SCH-20: Get all active sessions of a user
+export const getUserSessions = async (userId: string) => {
+  return prisma.session.findMany({
+    where: {
+      userId,
+      expiresAt: {
+        gt: new Date(),
+      },
+    },
+    select: {
+      id: true,
+      userId: true,
+      ipAddress: true,
+      userAgent: true,
+      expiresAt: true,
+      createdAt: true,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+};
+
+// SCH-20: Revoke a specific session
+export const revokeUserSession = async (
+  userId: string,
+  sessionId: string,
+) => {
+  const result = await prisma.session.deleteMany({
+    where: {
+      id: sessionId,
+      userId,
+    },
+  });
+
+  return result.count > 0;
+};
