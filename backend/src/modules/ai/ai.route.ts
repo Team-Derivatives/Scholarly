@@ -8,6 +8,7 @@ import {
   CreateAIGenerationZodSchema,
   CreateLearningGapZodSchema,
   CreateRecommendationZodSchema,
+  DetectLearningGapsZodSchema,
   ReviewAIEvaluationZodSchema,
   UpdateLearningGapZodSchema,
   UpdateRecommendationStatusZodSchema,
@@ -15,33 +16,33 @@ import {
 
 const router = Router();
 
-// AIGeneration (all authenticated users; service enforces lesson ownership/publish rules)
+// AIGeneration (restricted to instructors/admins; students read summaries via GET /lessons/:lessonId/summary)
 router.post(
   "/generations",
-  checkAuth(user_role.STUDENT, user_role.INSTRUCTOR, user_role.ADMIN),
+  checkAuth(user_role.INSTRUCTOR, user_role.ADMIN),
   validateRequest(CreateAIGenerationZodSchema),
   AIController.createGeneration,
 );
 router.get(
   "/generations",
-  checkAuth(user_role.STUDENT, user_role.INSTRUCTOR, user_role.ADMIN),
+  checkAuth(user_role.INSTRUCTOR, user_role.ADMIN),
   AIController.getGenerations,
 );
 router.get(
   "/generations/:id",
-  checkAuth(user_role.STUDENT, user_role.INSTRUCTOR, user_role.ADMIN),
+  checkAuth(user_role.INSTRUCTOR, user_role.ADMIN),
   AIController.getGenerationById,
 );
 router.delete(
   "/generations/:id",
-  checkAuth(user_role.STUDENT, user_role.INSTRUCTOR, user_role.ADMIN),
+  checkAuth(user_role.INSTRUCTOR, user_role.ADMIN),
   AIController.deleteGeneration,
 );
 
 // AIEvaluation
 router.post(
   "/evaluations",
-  checkAuth(user_role.STUDENT, user_role.INSTRUCTOR, user_role.ADMIN),
+  checkAuth(user_role.INSTRUCTOR, user_role.ADMIN),
   validateRequest(CreateAIEvaluationZodSchema),
   AIController.createEvaluation,
 );
@@ -68,6 +69,17 @@ router.patch(
 );
 
 // LearningGap
+router.post(
+  "/learning-gaps/detect",
+  checkAuth(user_role.STUDENT, user_role.INSTRUCTOR, user_role.ADMIN),
+  validateRequest(DetectLearningGapsZodSchema),
+  AIController.detectLearningGaps,
+);
+router.get(
+  "/learning-gaps/my",
+  checkAuth(user_role.STUDENT),
+  AIController.getMyLearningGaps,
+);
 router.get(
   "/learning-gaps/me",
   checkAuth(user_role.STUDENT),
@@ -98,6 +110,11 @@ router.delete(
 
 // Recommendation
 router.get(
+  "/recommendations/my",
+  checkAuth(user_role.STUDENT),
+  AIController.getMyRecommendations,
+);
+router.get(
   "/recommendations/me",
   checkAuth(user_role.STUDENT),
   AIController.getMyRecommendations,
@@ -115,6 +132,12 @@ router.post(
 );
 router.patch(
   "/recommendations/:id/status",
+  checkAuth(user_role.STUDENT),
+  validateRequest(UpdateRecommendationStatusZodSchema),
+  AIController.updateRecommendationStatus,
+);
+router.patch(
+  "/recommendations/:id",
   checkAuth(user_role.STUDENT),
   validateRequest(UpdateRecommendationStatusZodSchema),
   AIController.updateRecommendationStatus,

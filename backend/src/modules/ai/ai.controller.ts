@@ -3,13 +3,16 @@ import httpStatus from "http-status";
 import {
   ai_evaluation_status,
   ai_generation_type,
-  type user_role,
+  user_role,
 } from "../../../generated/prisma/enums.js";
 import { AppError } from "../../utils/AppError.js";
 import { catchAsync } from "../../utils/catchAsync.js";
+import {
+  parsePositiveInt,
+  parseUuidParam,
+} from "../../utils/requestParams.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import type { IAuthUser } from "./ai.interface.js";
-import { AiUuidParamZodSchema } from "./ai.validation.js";
 import { AIEvaluationServices } from "./aiEvaluation.service.js";
 import { AIGenerationServices } from "./aiGeneration.service.js";
 import { LearningGapServices } from "./learningGap.service.js";
@@ -20,22 +23,6 @@ type TAuthenticatedRequest = Request & {
     id: string;
     role: user_role;
   };
-};
-
-const parsePositiveInt = (value: unknown, fallback: number): number => {
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
-};
-
-const parseUuidParam = (value: unknown, label: string): string => {
-  const parsed = AiUuidParamZodSchema.safeParse(value);
-  if (!parsed.success) {
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      `${label} must be a valid UUID`,
-    );
-  }
-  return parsed.data;
 };
 
 const getAuthUser = (req: TAuthenticatedRequest): IAuthUser => {
@@ -144,7 +131,7 @@ const getMyEvaluations = catchAsync(
         ? (status as ai_evaluation_status)
         : undefined;
 
-    const result = await AIEvaluationServices.getEvaluations({
+    const result = await AIEvaluationServices.getEvaluations(user, {
       studentId: user.id,
       status: validStatus,
       attemptId:
@@ -170,6 +157,7 @@ const getMyEvaluations = catchAsync(
 
 const getEvaluations = catchAsync(
   async (req: TAuthenticatedRequest, res: Response) => {
+    const user = getAuthUser(req);
     const { studentId, status, attemptId, submissionId, page, limit } =
       req.query;
 
@@ -181,7 +169,7 @@ const getEvaluations = catchAsync(
         ? (status as ai_evaluation_status)
         : undefined;
 
-    const result = await AIEvaluationServices.getEvaluations({
+    const result = await AIEvaluationServices.getEvaluations(user, {
       studentId:
         typeof studentId === "string"
           ? parseUuidParam(studentId, "Student Id")
@@ -254,12 +242,33 @@ const createLearningGap = catchAsync(
   },
 );
 
+const detectLearningGaps = catchAsync(
+  async (req: TAuthenticatedRequest, res: Response) => {
+    const user = getAuthUser(req);
+    const targetStudentId =
+      user.role === user_role.STUDENT ? user.id : req.body.studentId;
+    if (!targetStudentId) {
+      throw new AppError(httpStatus.BAD_REQUEST, "studentId is required");
+    }
+    const result = await LearningGapServices.detectLearningGapsForStudent(
+      targetStudentId,
+      req.body.courseId,
+    );
+
+    sendResponse(res, {
+      statusCode: httpStatus.OK,
+      message: "Learning gaps detection completed",
+      data: result,
+    });
+  },
+);
+
 const getMyLearningGaps = catchAsync(
   async (req: TAuthenticatedRequest, res: Response) => {
     const user = getAuthUser(req);
     const { courseId, lessonId, page, limit } = req.query;
 
-    const result = await LearningGapServices.getLearningGaps({
+    const result = await LearningGapServices.getLearningGaps(user, {
       studentId: user.id,
       courseId:
         typeof courseId === "string"
@@ -284,9 +293,10 @@ const getMyLearningGaps = catchAsync(
 
 const getLearningGaps = catchAsync(
   async (req: TAuthenticatedRequest, res: Response) => {
+    const user = getAuthUser(req);
     const { studentId, courseId, lessonId, page, limit } = req.query;
 
-    const result = await LearningGapServices.getLearningGaps({
+    const result = await LearningGapServices.getLearningGaps(user, {
       studentId:
         typeof studentId === "string"
           ? parseUuidParam(studentId, "Student Id")
@@ -373,7 +383,7 @@ const getMyRecommendations = catchAsync(
           ? false
           : undefined;
 
-    const result = await RecommendationServices.getRecommendations({
+    const result = await RecommendationServices.getRecommendations(user, {
       studentId: user.id,
       courseId:
         typeof courseId === "string"
@@ -395,6 +405,7 @@ const getMyRecommendations = catchAsync(
 
 const getRecommendations = catchAsync(
   async (req: TAuthenticatedRequest, res: Response) => {
+    const user = getAuthUser(req);
     const { studentId, courseId, isCompleted, page, limit } = req.query;
 
     const parsedCompleted =
@@ -404,7 +415,7 @@ const getRecommendations = catchAsync(
           ? false
           : undefined;
 
-    const result = await RecommendationServices.getRecommendations({
+    const result = await RecommendationServices.getRecommendations(user, {
       studentId:
         typeof studentId === "string"
           ? parseUuidParam(studentId, "Student Id")
@@ -470,6 +481,7 @@ export const AIController = {
   getEvaluationById,
   reviewEvaluation,
   createLearningGap,
+  detectLearningGaps,
   getMyLearningGaps,
   getLearningGaps,
   updateLearningGap,

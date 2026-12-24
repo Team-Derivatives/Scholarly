@@ -2,14 +2,32 @@ import httpStatus from "http-status";
 import { notification_type, user_role } from "../../../generated/prisma/enums.js";
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../utils/AppError.js";
+import { NotificationService } from "../notification/notification.service.js";
 import type {
   IAuthUser,
   ICreateRecommendationPayload,
   IListRecommendationsQuery,
 } from "./ai.interface.js";
 
+const recommendationInclude = {
+  course: { select: { id: true, title: true, slug: true } },
+  lesson: { select: { id: true, title: true } },
+} as const;
+
 const assertRecommendationAccess = async (user: IAuthUser, id: string) => {
-  const item = await prisma.recommendation.findUnique({ where: { id } });
+  const item = await prisma.recommendation.findUnique({
+    where: { id },
+    include: {
+      course: { select: { id: true, title: true, slug: true, instructorId: true } },
+      lesson: {
+        select: {
+          id: true,
+          title: true,
+          module: { select: { course: { select: { instructorId: true } } } },
+        },
+      },
+    },
+  });
   if (!item) {
     throw new AppError(httpStatus.NOT_FOUND, "Recommendation not found");
   }
@@ -18,6 +36,16 @@ const assertRecommendationAccess = async (user: IAuthUser, id: string) => {
       httpStatus.FORBIDDEN,
       "You do not have permission to access this recommendation",
     );
+  }
+  if (user.role === user_role.INSTRUCTOR) {
+    const ownerId =
+      item.course?.instructorId ?? item.lesson?.module.course.instructorId ?? null;
+    if (!ownerId || ownerId !== user.id) {
+      throw new AppError(
+        httpStatus.FORBIDDEN,
+        "You can only access recommendations for your own courses",
+      );
+    }
   }
   return item;
 };
@@ -73,31 +101,33 @@ const createRecommendation = async (
     }
   }
 
-  return prisma.$transaction(async (tx) => {
-    const recommendation = await tx.recommendation.create({
-      data: {
-        studentId: payload.studentId,
-        courseId: payload.courseId ?? null,
-        lessonId: payload.lessonId ?? null,
-        title: payload.title,
-        reason: payload.reason ?? null,
-      },
-    });
-
-    await tx.notification.create({
-      data: {
-        userId: payload.studentId,
-        title: "New Study Recommendation",
-        message: payload.title,
-        type: notification_type.AI,
-      },
-    });
-
-    return recommendation;
+  const recommendation = await prisma.recommendation.create({
+    data: {
+      studentId: payload.studentId,
+      courseId: payload.courseId ?? null,
+      lessonId: payload.lessonId ?? null,
+      title: payload.title,
+      reason: payload.reason ?? null,
+    },
+    include: recommendationInclude,
   });
+
+  void NotificationService.createNotification({
+    userId: payload.studentId,
+    title: "New Study Recommendation",
+    message: payload.title,
+    type: notification_type.AI,
+  }).catch((err) =>
+    console.warn("Recommendation: notification emit skipped:", err instanceof Error ? err.message : err),
+  );
+
+  return recommendation;
 };
 
-const getRecommendations = async (query: IListRecommendationsQuery) => {
+const getRecommendations = async (
+  user: IAuthUser,
+  query: IListRecommendationsQuery,
+) => {
   const page = Math.max(1, query.page ?? 1);
   const limit = Math.min(50, Math.max(1, query.limit ?? 20));
   const skip = (page - 1) * limit;
@@ -108,11 +138,20 @@ const getRecommendations = async (query: IListRecommendationsQuery) => {
     ...(query.isCompleted !== undefined
       ? { isCompleted: query.isCompleted }
       : {}),
+    ...(user.role === user_role.INSTRUCTOR
+      ? {
+          OR: [
+            { course: { instructorId: user.id } },
+            { lesson: { module: { course: { instructorId: user.id } } } },
+          ],
+        }
+      : {}),
   };
 
   const [data, total] = await Promise.all([
     prisma.recommendation.findMany({
       where,
+      include: recommendationInclude,
       orderBy: { createdAt: "desc" },
       skip,
       take: limit,
@@ -136,6 +175,7 @@ const updateRecommendationStatus = async (
   return prisma.recommendation.update({
     where: { id },
     data: { isCompleted },
+    include: recommendationInclude,
   });
 };
 

@@ -1,7 +1,9 @@
 
 import httpStatus from "http-status";
+import { notification_type } from "../../../generated/prisma/enums.js";
 import { AppError } from "../../utils/AppError.js";
 import { prisma } from "../../lib/prisma.js";
+import { NotificationService } from "../notification/notification.service.js";
 
 import type {
 	CreateAssignmentInput,
@@ -165,7 +167,15 @@ export const AssignmentService = {
 			where: { id: assignmentId },
 			select: {
 				id: true,
+				title: true,
 				deadline: true,
+				lesson: {
+					select: {
+						module: {
+							select: { course: { select: { instructorId: true } } },
+						},
+					},
+				},
 			},
 		});
 
@@ -197,7 +207,7 @@ export const AssignmentService = {
 			assignment.deadline !== null &&
 			new Date() > assignment.deadline;
 
-		return prisma.assignmentSubmission.create({
+		const submission = await prisma.assignmentSubmission.create({
 			data: {
 				assignmentId,
 				studentId,
@@ -206,6 +216,19 @@ export const AssignmentService = {
 				status: isLate ? "LATE" : "SUBMITTED",
 			},
 		});
+
+		void NotificationService.createNotification({
+			userId: assignment.lesson.module.course.instructorId,
+			title: "New Assignment Submission",
+			message: `A student submitted "${assignment.title}".`,
+			type: notification_type.ASSIGNMENT,
+			socketEvent: "submission:new",
+			socketData: { submissionId: submission.id, assignmentId, studentId },
+		}).catch((err) =>
+			console.warn("Assignment: notification emit skipped:", err instanceof Error ? err.message : err),
+		);
+
+		return submission;
 	},
 
 	// Update Assignment Submission

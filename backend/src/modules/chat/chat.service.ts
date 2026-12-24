@@ -5,9 +5,10 @@ import {
   MessagesPlaceholder,
 } from "@langchain/core/prompts";
 import httpStatus from "http-status";
-import { chatModel, openRouterChatModel } from "../../lib/llm.js";
+import { chatModel, streamChatWithFallback } from "../../lib/llm.js";
 import { prisma } from "../../lib/prisma.js";
 import { redis } from "../../lib/redis.js";
+import { emitToUser } from "../../lib/socket.js";
 import { vectorStore } from "../../lib/vectorStore.js";
 import { AppError } from "../../utils/AppError.js";
 import type {
@@ -116,10 +117,34 @@ const answerChain = answerPrompt
   .pipe(chatModel)
   .pipe(new StringOutputParser());
 
-// Uses openRouterChatModel directly so SSE yields real incremental chunks
-const answerStreamChain = answerPrompt
-  .pipe(openRouterChatModel)
-  .pipe(new StringOutputParser());
+const assertStudentEnrolled = async (studentId: string, courseId: string) => {
+  const enrollment = await prisma.enrollment.findFirst({
+    where: {
+      studentId,
+      courseId,
+      status: { in: ["ACTIVE", "COMPLETED"] },
+    },
+    select: { id: true },
+  });
+
+  if (!enrollment) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You must be enrolled in this course to use AI chat for it",
+    );
+  }
+};
+
+const getEnrolledCourseIds = async (studentId: string): Promise<string[]> => {
+  const enrollments = await prisma.enrollment.findMany({
+    where: {
+      studentId,
+      status: { in: ["ACTIVE", "COMPLETED"] },
+    },
+    select: { courseId: true },
+  });
+  return enrollments.map((e) => e.courseId);
+};
 
 const assertSessionOwnership = async (studentId: string, sessionId: string) => {
   const session = await prisma.chatSession.findUnique({
@@ -143,27 +168,43 @@ const assertSessionOwnership = async (studentId: string, sessionId: string) => {
 const retrieveLessonIds = async (
   searchQuery: string,
   courseId?: string | null,
+  enrolledCourseIds?: string[],
 ) => {
-  try {
-    const filter = courseId ? { courseId } : undefined;
-    const results = await vectorStore.similaritySearchWithScore(
-      searchQuery,
-      TOP_K_LESSONS,
-      filter,
-    );
+  const allowedCourseIds = courseId ? [courseId] : enrolledCourseIds;
+  const hasCourseScope = Boolean(allowedCourseIds && allowedCourseIds.length > 0);
 
-    const ids = results
-      .map(([document]) => document.metadata.lessonId as string | undefined)
-      .filter((id): id is string => Boolean(id));
+  // Skip vector search + external embedding call if table is empty or no course scope
+  if (hasCourseScope) {
+    try {
+      const hasEmbeddings = await prisma.lessonEmbedding.findFirst({
+        select: { id: true },
+      });
+      if (hasEmbeddings) {
+        const filter = courseId ? { courseId } : undefined;
+        const results = await vectorStore.similaritySearchWithScore(
+          searchQuery,
+          TOP_K_LESSONS,
+          filter,
+        );
 
-    if (ids.length) {
-      return [...new Set(ids)];
+        const ids = results
+          .filter(([document]) => {
+            const docCourseId = document.metadata.courseId as string | undefined;
+            return !allowedCourseIds || (docCourseId ? allowedCourseIds.includes(docCourseId) : false);
+          })
+          .map(([document]) => document.metadata.lessonId as string | undefined)
+          .filter((id): id is string => Boolean(id));
+
+        if (ids.length) {
+          return [...new Set(ids)];
+        }
+      }
+    } catch (error) {
+      console.warn(
+        "Chat: vector search failed, falling back to keyword search:",
+        error instanceof Error ? error.message : error,
+      );
     }
-  } catch (error) {
-    console.warn(
-      "Chat: vector search failed, falling back to keyword search:",
-      error instanceof Error ? error.message : error,
-    );
   }
 
   const keywords = searchQuery
@@ -175,7 +216,11 @@ const retrieveLessonIds = async (
   const fallbackLessons = await prisma.lesson.findMany({
     where: {
       isPublished: true,
-      ...(courseId ? { module: { courseId } } : {}),
+      ...(courseId
+        ? { module: { courseId } }
+        : hasCourseScope
+          ? { module: { courseId: { in: allowedCourseIds } } }
+          : { isPreview: true }),
       ...(keywords.length
         ? {
             OR: keywords.flatMap((word) => [
@@ -196,17 +241,23 @@ const retrieveLessonIds = async (
 const getPublishedLessonsByIds = async (
   lessonIds: string[],
   courseId?: string | null,
+  enrolledCourseIds?: string[],
 ) => {
   const uniqueIds = [...new Set(lessonIds)];
   if (!uniqueIds.length) {
     return [];
   }
 
+  const hasCourseScope = Boolean(enrolledCourseIds && enrolledCourseIds.length > 0);
   const lessons = await prisma.lesson.findMany({
     where: {
       id: { in: uniqueIds },
       isPublished: true,
-      ...(courseId ? { module: { courseId } } : {}),
+      ...(courseId
+        ? { module: { courseId } }
+        : hasCourseScope
+          ? { module: { courseId: { in: enrolledCourseIds } } }
+          : { isPreview: true }),
     },
     select: {
       id: true,
@@ -297,6 +348,13 @@ const prepareChatTurn = async (
   history: TStoreMessage[],
   message: string,
 ) => {
+  let enrolledCourseIds: string[] | undefined;
+  if (session.courseId) {
+    await assertStudentEnrolled(studentId, session.courseId);
+  } else {
+    enrolledCourseIds = await getEnrolledCourseIds(studentId);
+  }
+
   const historyMessages = toLangChainMessages(history);
   const searchQuery = history.length
     ? await condenseQuestionChain.invoke({
@@ -305,9 +363,13 @@ const prepareChatTurn = async (
       })
     : message;
 
-  const lessonIds = await retrieveLessonIds(searchQuery, session.courseId);
+  const lessonIds = await retrieveLessonIds(
+    searchQuery,
+    session.courseId,
+    enrolledCourseIds,
+  );
   const [lessons, studentContext] = await Promise.all([
-    getPublishedLessonsByIds(lessonIds, session.courseId),
+    getPublishedLessonsByIds(lessonIds, session.courseId, enrolledCourseIds),
     getStudentLearningContext(studentId, session.courseId),
   ]);
 
@@ -397,6 +459,8 @@ const createSession = async (
     if (!course) {
       throw new AppError(httpStatus.NOT_FOUND, "Course not found");
     }
+
+    await assertStudentEnrolled(studentId, payload.courseId);
   }
 
   return prisma.chatSession.create({
@@ -542,16 +606,17 @@ const sendMessageStream = async (
       payload.message,
     );
 
-    const stream = await answerStreamChain.stream({
+    const formattedMessages = await answerPrompt.formatMessages({
       context,
       history: historyMessages,
       question: payload.message,
     });
 
     let fullAnswer = "";
-    for await (const chunk of stream) {
+    for await (const chunk of streamChatWithFallback(formattedMessages)) {
       fullAnswer += chunk;
       onToken(chunk);
+      emitToUser(studentId, "ai:chat:chunk", { sessionId, token: chunk });
     }
 
     return persistChatTurn({

@@ -3,6 +3,7 @@ import httpStatus from "http-status";
 import { AppError } from "../../utils/AppError.js";
 import { prisma } from "../../lib/prisma.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
+import { LearningGapServices } from "../ai/learningGap.service.js";
 
 import type {
 	CreateQuizInput,
@@ -591,7 +592,7 @@ export const QuizService = {
 			},
 		);
 
-		return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+		const result = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
 			await tx.quizAnswer.createMany({
 				data: answerRecords,
 			});
@@ -634,6 +635,15 @@ export const QuizService = {
 					: "Quiz submitted. Text answers are pending manual grading",
 			};
 		});
+
+		if (allQuestionsAutoGraded) {
+			void LearningGapServices.detectLearningGapsForStudent(studentId).catch(
+				(err) =>
+					console.warn("Quiz: gap detection skipped:", err instanceof Error ? err.message : err),
+			);
+		}
+
+		return result;
 	},
 
 	// Delete Quiz

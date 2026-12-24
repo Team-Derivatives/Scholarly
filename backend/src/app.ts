@@ -2,6 +2,7 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import type { Application, Request, Response, NextFunction } from "express";
 import express from "express";
+import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import httpStatus from "http-status";
 import config from "./config/index.js";
@@ -46,22 +47,39 @@ app.use(
 	}),
 );
 
-const frontendUrl = config.frontend_url
-// 	? config.frontend_url.replace(/\/$/, "")
-// 	: "";
+const allowedOrigins = (config.frontend_url ?? "")
+	.split(",")
+	.map((origin) => origin.trim().replace(/\/$/, ""))
+	.filter(Boolean);
 
 app.use(
 	cors({
 		origin: (origin, callback) => {
-			if (!origin || origin.replace(/\/$/, "") === frontendUrl) {
+			if (
+				!origin ||
+				allowedOrigins.length === 0 ||
+				allowedOrigins.includes(origin.replace(/\/$/, ""))
+			) {
 				callback(null, true);
 			} else {
-				callback(null, true); // Alternatively: callback(new Error("Not allowed by CORS"))
+				callback(new Error("Not allowed by CORS"));
 			}
 		},
 		credentials: true,
 	}),
 );
+
+const aiRateLimiter = rateLimit({
+	windowMs: 60_000,
+	limit: 20,
+	standardHeaders: "draft-7",
+	legacyHeaders: false,
+	skip: () => process.env.NODE_ENV === "test",
+	message: {
+		success: false,
+		message: "Too many AI requests. Please try again shortly.",
+	},
+});
 app.all("/auth/{*splat}", toNodeHandler(auth));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
@@ -89,8 +107,8 @@ app.use("/api/v1/uploads", uploadRoutes);
 app.use("/api/v1", enrollmentRoutes);
 app.use("/api/v1", progressRoutes);
 app.use("/api/v1", attendanceRoutes);
-app.use("/api/v1/ai/chat", ChatRoutes);
-app.use("/api/v1/ai", AIRoutes);
+app.use("/api/v1/ai/chat", aiRateLimiter, ChatRoutes);
+app.use("/api/v1/ai", aiRateLimiter, AIRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/assignments", AssignmentRoutes);
 app.use("/api/v1/quizzes", QuizRoutes);
