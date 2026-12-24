@@ -32,12 +32,13 @@ import userRoutes from "./modules/users/users.route.js";
 import { AssignmentRoutes } from "./modules/assignment/assignment.route.js";
 import { QuizRoutes } from "./modules/quiz/quiz.route.js";
 import { GradingRoutes } from "./modules/grading/grading.route.js";
+import { CertificateRoutes } from "./modules/certificate/certificate.route.js";
 
 
 const app: Application = express();
 
 // app.use(requestContextMiddleware);
-// app.set("trust proxy", 1);
+app.set("trust proxy", 1);
 
 app.use(
 	helmet({
@@ -68,6 +69,7 @@ app.use(
 		credentials: true,
 	}),
 );
+app.all("/auth/{*path}", toNodeHandler(auth));
 
 const aiRateLimiter = rateLimit({
 	windowMs: 60_000,
@@ -113,6 +115,13 @@ app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/assignments", AssignmentRoutes);
 app.use("/api/v1/quizzes", QuizRoutes);
 app.use("/api/v1/grades", GradingRoutes);
+
+
+app.use("/api/v1", CertificateRoutes);
+
+app.get("/api/v1/certificate-debug", (req, res) => {
+	res.json({ success: true, message: "Reached after certificate router" });
+});
 
 
 
