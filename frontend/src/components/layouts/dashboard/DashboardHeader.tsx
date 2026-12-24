@@ -2,6 +2,7 @@
 
 import { Menu } from "lucide-react";
 import Image from "next/image";
+import { NotificationBell } from "@/components/common/NotificationBell";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/providers/themeProvider";
@@ -57,6 +58,7 @@ export function DashboardHeader({
 
       <div className="flex flex-wrap items-center gap-[10px]">
         {actions}
+        <NotificationBell />
         <button
           type="button"
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}

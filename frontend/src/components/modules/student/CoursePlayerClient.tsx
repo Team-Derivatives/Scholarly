@@ -13,6 +13,7 @@ import {
   Menu,
   PanelRightClose,
   PanelRightOpen,
+  RefreshCw,
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
@@ -29,6 +30,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getAdminApiError } from "@/hooks/admin.hooks";
 import {
   useCoursePlayer,
+  useLessonSummary,
   usePlayerLesson,
   useUpdateLessonProgress,
 } from "@/hooks/player.hooks";
@@ -133,6 +135,8 @@ export function CoursePlayerClient({ courseId }: { courseId: string }) {
 
   const lessonQuery = usePlayerLesson(activeLessonId);
   const lessonDetail = lessonQuery.data?.data ?? null;
+  const summaryQuery = useLessonSummary(activeLessonId, activeTab === "summary");
+  const activeSummary = summaryQuery.data ?? lessonDetail?.summary ?? null;
 
   const isCourseCompleted =
     summary.totalLessons > 0 && summary.completedLessons === summary.totalLessons;
@@ -610,20 +614,43 @@ export function CoursePlayerClient({ courseId }: { courseId: string }) {
                     </div>
                   ) : activeTab === "summary" ? (
                     <div className="rounded-[12px] border border-border bg-background/60 p-5 sm:p-6">
-                      {lessonDetail.summary ? (
+                      {summaryQuery.isLoading && !activeSummary ? (
+                        <div className="space-y-3">
+                          <Skeleton className="h-5 w-44 rounded-md" />
+                          <Skeleton className="h-4 w-full rounded-md" />
+                          <Skeleton className="h-4 w-5/6 rounded-md" />
+                          <Skeleton className="h-4 w-2/3 rounded-md" />
+                        </div>
+                      ) : activeSummary ? (
                         <div className="space-y-3">
                           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                             <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-primary">
                               <Sparkles className="size-3.5" />
                               Cached Lesson Summary
                             </span>
-                            <span className="font-mono text-[11px] text-muted-foreground">
-                              {formatDateShort(lessonDetail.summary.createdAt)}
-                            </span>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-[11px] text-muted-foreground">
+                                {formatDateShort(activeSummary.createdAt)}
+                              </span>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={summaryQuery.isFetching}
+                                onClick={() => summaryQuery.refetch()}
+                                className="h-7 rounded-[6px] px-2 text-[11.5px]"
+                              >
+                                <RefreshCw
+                                  className={cn(
+                                    "size-3",
+                                    summaryQuery.isFetching && "animate-spin",
+                                  )}
+                                />
+                                <span>Refresh</span>
+                              </Button>
+                            </div>
                           </div>
-                          <MarkdownContent
-                            content={lessonDetail.summary.summary}
-                          />
+                          <MarkdownContent content={activeSummary.summary} />
                         </div>
                       ) : (
                         <div className="flex flex-col items-center gap-2 py-8 text-center">
@@ -637,6 +664,22 @@ export function CoursePlayerClient({ courseId }: { courseId: string }) {
                             Your instructor hasn&apos;t generated an AI summary
                             for this lesson yet.
                           </p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={summaryQuery.isFetching}
+                            onClick={() => summaryQuery.refetch()}
+                            className="mt-1 h-8 rounded-[7px] text-[12px]"
+                          >
+                            <RefreshCw
+                              className={cn(
+                                "size-3",
+                                summaryQuery.isFetching && "animate-spin",
+                              )}
+                            />
+                            <span>Check again</span>
+                          </Button>
                         </div>
                       )}
                     </div>

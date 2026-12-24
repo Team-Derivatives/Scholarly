@@ -23,6 +23,14 @@ export const getPlayerLesson = async (
   });
 };
 
+export const getLessonSummary = async (
+  lessonId: string,
+): Promise<ApiResponse<NonNullable<PlayerLessonDetail["summary"]>>> => {
+  return apiClient(`/lessons/${encodeURIComponent(lessonId)}/summary`, {
+    method: "GET",
+  });
+};
+
 export const updateLessonProgress = async (
   lessonId: string,
   payload: UpdateLessonProgressPayload,
