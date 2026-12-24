@@ -2,11 +2,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   getCoursePlayer,
+  getLessonSummary,
   getPlayerLesson,
   updateLessonProgress,
 } from "@/api/player.api";
 import { getAdminApiError } from "@/hooks/admin.hooks";
-import type { UpdateLessonProgressPayload } from "@/types/player.types";
+import type {
+  PlayerLessonDetail,
+  UpdateLessonProgressPayload,
+} from "@/types/player.types";
 
 export const useCoursePlayer = (courseId: string) => {
   return useQuery({
@@ -22,6 +26,26 @@ export const usePlayerLesson = (lessonId: string | null) => {
     queryKey: ["student", "lesson", lessonId],
     queryFn: () => getPlayerLesson(lessonId as string),
     enabled: Boolean(lessonId),
+    retry: false,
+  });
+};
+
+export const useLessonSummary = (lessonId: string | null, enabled: boolean) => {
+  return useQuery<PlayerLessonDetail["summary"]>({
+    queryKey: ["student", "lesson-summary", lessonId],
+    queryFn: async () => {
+      try {
+        const res = await getLessonSummary(lessonId as string);
+        return res.data ?? null;
+      } catch (err: unknown) {
+        const status =
+          (err as { response?: { status?: number }; status?: number })?.response
+            ?.status ?? (err as { status?: number })?.status;
+        if (status === 404) return null;
+        throw err;
+      }
+    },
+    enabled: Boolean(lessonId) && enabled,
     retry: false,
   });
 };

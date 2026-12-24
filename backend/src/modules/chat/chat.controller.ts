@@ -3,31 +3,18 @@ import httpStatus from "http-status";
 import type { user_role } from "../../../generated/prisma/enums.js";
 import { AppError } from "../../utils/AppError.js";
 import { catchAsync } from "../../utils/catchAsync.js";
+import {
+  parsePositiveInt,
+  parseUuidParam,
+} from "../../utils/requestParams.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import { ChatServices } from "./chat.service.js";
-import { UuidParamZodSchema } from "./chat.validation.js";
 
 type TAuthenticatedRequest = Request & {
   user?: {
     id: string;
     role: user_role;
   };
-};
-
-const parsePositiveInt = (value: unknown, fallback: number): number => {
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
-};
-
-const parseUuidParam = (value: unknown, label: string): string => {
-  const parsed = UuidParamZodSchema.safeParse(value);
-  if (!parsed.success) {
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      `${label} must be a valid UUID`,
-    );
-  }
-  return parsed.data;
 };
 
 const getAuthenticatedUserId = (req: TAuthenticatedRequest): string => {

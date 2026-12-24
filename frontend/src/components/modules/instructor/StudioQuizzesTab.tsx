@@ -10,6 +10,7 @@ import {
   Plus,
   RefreshCw,
   Save,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -59,6 +60,7 @@ import type {
   QuizQuestion,
   SyncQuestionChangesPayload,
 } from "@/types/quiz.types";
+import { LessonAiGeneratorDialog } from "./LessonAiGeneratorDialog";
 import { QuizQuestionCard } from "./QuizQuestionCard";
 
 interface StudioQuizzesTabProps {
@@ -215,6 +217,7 @@ function QuizEditorPane({
   );
   const [drafts, setDrafts] = useState<DraftQuestionEntry[]>([]);
   const [confirmDeleteQuizOpen, setConfirmDeleteQuizOpen] = useState(false);
+  const [aiDialogOpen, setAiDialogOpen] = useState(false);
   const [savingQuestionId, setSavingQuestionId] = useState<string | null>(null);
   const [deletingQuestionId, setDeletingQuestionId] = useState<string | null>(
     null,
@@ -557,16 +560,28 @@ function QuizEditorPane({
                 ) : null}
               </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => handleAddDraft("MCQ")}
-                className="h-8 rounded-[7px] text-[12px] font-semibold"
-              >
-                <Plus className="size-3.5" />
-                <span>Add Question</span>
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setAiDialogOpen(true)}
+                  className="h-8 rounded-[7px] border-primary/40 text-[12px] font-semibold text-primary hover:bg-primary/10"
+                >
+                  <Sparkles className="size-3.5" />
+                  <span>AI Generate</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleAddDraft("MCQ")}
+                  className="h-8 rounded-[7px] text-[12px] font-semibold"
+                >
+                  <Plus className="size-3.5" />
+                  <span>Add Question</span>
+                </Button>
+              </div>
             </div>
 
             {sortedQuestions.length === 0 && drafts.length === 0 ? (
@@ -658,6 +673,15 @@ function QuizEditorPane({
       </div>
 
       {/* Delete Quiz Confirmation */}
+      <LessonAiGeneratorDialog
+        open={aiDialogOpen}
+        onOpenChange={setAiDialogOpen}
+        lessonId={lessonId}
+        lessonTitle={lessonTitle}
+        defaultType="QUIZ"
+        defaultQuizId={quiz.id}
+      />
+
       <AlertDialog
         open={confirmDeleteQuizOpen}
         onOpenChange={setConfirmDeleteQuizOpen}
@@ -751,6 +775,7 @@ export function StudioQuizzesTab({
   >({});
   const [selectedQuizId, setSelectedQuizId] = useState<string | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [emptyAiDialogOpen, setEmptyAiDialogOpen] = useState(false);
 
   // Create Quiz Dialog Form State
   const [newTitle, setNewTitle] = useState("");
@@ -1086,15 +1111,29 @@ export function StudioQuizzesTab({
                 threshold, and countdown time limit.
               </p>
             </div>
-            <Button
-              type="button"
-              size="sm"
-              onClick={openCreateQuizDialog}
-              className="mt-1 h-9 rounded-[8px] bg-primary px-4 text-[12.5px] font-semibold text-primary-foreground hover:bg-primary/90"
-            >
-              <Plus className="size-3.5" />
-              <span>Create First Quiz</span>
-            </Button>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                onClick={openCreateQuizDialog}
+                className="h-9 rounded-[8px] bg-primary px-4 text-[12.5px] font-semibold text-primary-foreground hover:bg-primary/90"
+              >
+                <Plus className="size-3.5" />
+                <span>Create First Quiz</span>
+              </Button>
+              {activeLessonId ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEmptyAiDialogOpen(true)}
+                  className="h-9 rounded-[8px] border-primary/40 px-4 text-[12.5px] font-semibold text-primary hover:bg-primary/10"
+                >
+                  <Sparkles className="size-3.5" />
+                  <span>AI Generate Quiz</span>
+                </Button>
+              ) : null}
+            </div>
           </div>
         ) : quizDetailQuery.isLoading ? (
           <div className="flex-1 space-y-4 bg-card p-7">
@@ -1128,6 +1167,17 @@ export function StudioQuizzesTab({
       </div>
 
       {/* Create Quiz Dialog */}
+      {activeLessonId ? (
+        <LessonAiGeneratorDialog
+          open={emptyAiDialogOpen}
+          onOpenChange={setEmptyAiDialogOpen}
+          lessonId={activeLessonId}
+          lessonTitle={activeLessonMeta?.title ?? ""}
+          defaultType="QUIZ"
+          onQuizImported={(id) => setSelectedQuizId(id)}
+        />
+      ) : null}
+
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>

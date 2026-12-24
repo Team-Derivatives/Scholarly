@@ -30,14 +30,15 @@ export interface ICreateAIEvaluationPayload {
   studentId?: string;
   attemptId?: string;
   submissionId?: string;
-  questionText: string;
-  studentAnswer: string;
+  questionText?: string;
+  studentAnswer?: string;
   rubric?: string;
   maxScore?: number;
 }
 
 export interface IReviewAIEvaluationPayload {
   status: Exclude<ai_evaluation_status, "PENDING">;
+  finalScore?: number;
   suggestedScore?: number;
   feedback?: string;
 }

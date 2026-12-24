@@ -1,11 +1,14 @@
 "use client";
 
 import {
+  Check,
   CheckCircle2,
   ClipboardCheck,
   ExternalLink,
   FileText,
   Send,
+  Sparkles,
+  X,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -23,14 +26,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { getAdminApiError } from "@/hooks/admin.hooks";
 import {
+  useInstructorAiEvaluations,
+  useReviewInstructorAiEvaluation,
+} from "@/hooks/ai.hooks";
+import {
   useGradeQuizAnswer,
   useGradeSubmission,
   usePendingQuizAttempts,
   usePendingSubmissions,
   usePublishGrade,
 } from "@/hooks/grading.hooks";
-import { formatDateShort } from "@/lib/adminUtils";
+import { formatDateShort, formatRelativeTime } from "@/lib/adminUtils";
 import { cn } from "@/lib/utils";
+import type { AiEvaluation, AiEvaluationStatus } from "@/types/ai.types";
 import type {
   GradeRecord,
   PendingQuizAnswerItem,
@@ -38,8 +46,18 @@ import type {
   PendingSubmissionItem,
 } from "@/types/grading.types";
 import { isGradeRecord } from "@/types/grading.types";
+import { AiEvaluationCard } from "./AiEvaluationCard";
 
-type QueueTab = "assignments" | "quizzes";
+type QueueTab = "assignments" | "quizzes" | "ai-reviews";
+type AiFilterStatus = AiEvaluationStatus | "ALL";
+
+const AI_FILTER_OPTIONS: Array<{ value: AiFilterStatus; label: string }> = [
+  { value: "PENDING", label: "Pending" },
+  { value: "APPROVED", label: "Approved" },
+  { value: "OVERRIDDEN", label: "Overridden" },
+  { value: "REJECTED", label: "Rejected" },
+  { value: "ALL", label: "All" },
+];
 
 interface RecentGradedItem {
   gradeId: string;
@@ -195,6 +213,26 @@ function AssignmentReviewPanel({
           ) : null}
         </div>
       </div>
+
+      {/* AI Evaluation Assist */}
+      <AiEvaluationCard
+        key={`ai-sub-${submission.id}`}
+        submissionId={submission.id}
+        maxMarks={maxMarks}
+        onReviewed={(result) => {
+          if (result.status === "APPROVED" || result.status === "OVERRIDDEN") {
+            onGraded({
+              gradeId: result.evaluationId,
+              studentName: submission.student.name,
+              assessmentTitle: submission.assignment.title,
+              type: "ASSIGNMENT",
+              marksObtained: Number(result.finalScore ?? 0),
+              maxMarks,
+              isPublished: true,
+            });
+          }
+        }}
+      />
 
       {/* Score & Feedback */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
@@ -471,6 +509,26 @@ function QuizAttemptReviewPanel({
         </div>
       </div>
 
+      {/* AI Evaluation Assist */}
+      <AiEvaluationCard
+        key={`ai-att-${attempt.id}`}
+        attemptId={attempt.id}
+        maxMarks={maxMarks}
+        onReviewed={(result) => {
+          if (result.status === "APPROVED" || result.status === "OVERRIDDEN") {
+            onFinalized({
+              gradeId: result.evaluationId,
+              studentName: attempt.student.name,
+              assessmentTitle: attempt.quiz.title,
+              type: "QUIZ",
+              marksObtained: Number(result.finalScore ?? 0),
+              maxMarks,
+              isPublished: true,
+            });
+          }
+        }}
+      />
+
       {attempt.answers.length === 0 ? (
         <p className="text-[13px] text-muted-foreground italic">
           No written answers attached to this attempt.
@@ -503,6 +561,299 @@ function QuizAttemptReviewPanel({
   );
 }
 
+function AiReviewQueueTab() {
+  const [statusFilter, setStatusFilter] = useState<AiFilterStatus>("PENDING");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [overrideId, setOverrideId] = useState<string | null>(null);
+  const [overrideScore, setOverrideScore] = useState("");
+  const [overrideFeedback, setOverrideFeedback] = useState("");
+
+  const evalsQuery = useInstructorAiEvaluations({
+    ...(statusFilter === "ALL" ? {} : { status: statusFilter }),
+    page,
+    limit,
+  });
+  const reviewMutation = useReviewInstructorAiEvaluation();
+
+  const items: AiEvaluation[] = Array.isArray(evalsQuery.data?.data)
+    ? evalsQuery.data.data
+    : [];
+  const total = evalsQuery.data?.meta?.total ?? items.length;
+  const totalPages = evalsQuery.data?.meta?.totalPages ?? 1;
+
+  const handleOpenOverride = (item: AiEvaluation) => {
+    setOverrideId(item.id);
+    setOverrideScore(
+      item.suggestedScore !== null && item.suggestedScore !== undefined
+        ? String(item.suggestedScore)
+        : "",
+    );
+    setOverrideFeedback(item.feedback ?? "");
+  };
+
+  const handleReview = (
+    item: AiEvaluation,
+    status: Exclude<AiEvaluationStatus, "PENDING">,
+  ) => {
+    const scoreNum =
+      status === "OVERRIDDEN" && overrideScore.trim() !== ""
+        ? Number(overrideScore)
+        : undefined;
+
+    reviewMutation.mutate(
+      {
+        evaluationId: item.id,
+        payload: {
+          status,
+          ...(scoreNum !== undefined && Number.isFinite(scoreNum)
+            ? { finalScore: scoreNum }
+            : {}),
+          ...(status === "OVERRIDDEN" && overrideFeedback.trim()
+            ? { feedback: overrideFeedback.trim() }
+            : {}),
+        },
+      },
+      {
+        onSuccess: () => {
+          setOverrideId(null);
+          setOverrideScore("");
+          setOverrideFeedback("");
+        },
+      },
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {AI_FILTER_OPTIONS.map((opt) => (
+          <button
+            key={opt.value}
+            type="button"
+            onClick={() => {
+              setStatusFilter(opt.value);
+              setPage(1);
+            }}
+            className={cn(
+              "cursor-pointer rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors",
+              statusFilter === opt.value
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-border bg-card text-muted-foreground hover:bg-muted",
+            )}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+
+      {evalsQuery.isLoading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-28 w-full rounded-[12px]" />
+          ))}
+        </div>
+      ) : evalsQuery.isError ? (
+        <AdminErrorState
+          title="Could not load AI evaluations"
+          message={getAdminApiError(
+            evalsQuery.error,
+            "Unable to retrieve AI evaluations right now.",
+          )}
+          endpoint="GET /api/v1/ai/evaluations"
+          onRetry={() => evalsQuery.refetch()}
+        />
+      ) : items.length === 0 ? (
+        <AdminEmptyState
+          icon={<Sparkles className="size-5" />}
+          title="No AI evaluations found"
+          description={
+            statusFilter === "PENDING"
+              ? "There are no pending AI evaluations awaiting your review."
+              : "No AI evaluations match the selected status filter."
+          }
+        />
+      ) : (
+        <div className="space-y-3">
+          {items.map((item) => {
+            const isOverriding = overrideId === item.id;
+            return (
+              <div
+                key={item.id}
+                className="space-y-3 rounded-[12px] border border-border bg-card p-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-[14px] font-semibold text-foreground">
+                      {item.student?.name || "Student"}
+                      {item.student?.email ? (
+                        <span className="ml-2 font-mono text-[11px] font-normal text-muted-foreground">
+                          {item.student.email}
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="text-[12.5px] text-muted-foreground">
+                      {item.assignmentTitle ||
+                        item.quizTitle ||
+                        `Evaluation ${item.id.slice(0, 8)}`}
+                      {item.courseTitle ? ` · ${item.courseTitle}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
+                      Score: {item.suggestedScore ?? "—"}
+                    </span>
+                    <span
+                      className={cn(
+                        "rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold",
+                        item.status === "PENDING"
+                          ? "bg-warning/15 text-warning"
+                          : item.status === "REJECTED"
+                            ? "bg-destructive/15 text-destructive"
+                            : "bg-success/15 text-success",
+                      )}
+                    >
+                      {item.status}
+                    </span>
+                  </div>
+                </div>
+
+                {item.feedback ? (
+                  <p className="rounded-[8px] border border-border bg-muted/40 p-3 text-[12.5px] leading-relaxed whitespace-pre-wrap text-foreground">
+                    {item.feedback}
+                  </p>
+                ) : null}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                  <span className="font-mono">
+                    {item.modelName ? `${item.modelName} · ` : ""}
+                    {item.createdAt ? formatRelativeTime(item.createdAt) : "—"}
+                  </span>
+                </div>
+
+                {item.status === "PENDING" ? (
+                  isOverriding ? (
+                    <div className="space-y-2.5 rounded-[8px] border border-border bg-muted/20 p-3">
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[140px_minmax(0,1fr)]">
+                        <div className="space-y-1">
+                          <Label
+                            htmlFor={`q-override-score-${item.id}`}
+                            className="text-[11.5px] font-semibold"
+                          >
+                            Final Score
+                          </Label>
+                          <Input
+                            id={`q-override-score-${item.id}`}
+                            type="number"
+                            min="0"
+                            step="0.5"
+                            value={overrideScore}
+                            onChange={(e) => setOverrideScore(e.target.value)}
+                            className="h-8 rounded-[7px] bg-background font-mono text-[12.5px]"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label
+                            htmlFor={`q-override-fb-${item.id}`}
+                            className="text-[11.5px] font-semibold"
+                          >
+                            Feedback
+                          </Label>
+                          <Textarea
+                            id={`q-override-fb-${item.id}`}
+                            rows={2}
+                            maxLength={5000}
+                            value={overrideFeedback}
+                            onChange={(e) => setOverrideFeedback(e.target.value)}
+                            className="rounded-[7px] bg-background text-[12.5px]"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={reviewMutation.isPending}
+                          onClick={() => handleReview(item, "OVERRIDDEN")}
+                          className="h-8 rounded-[7px] text-[12px] font-semibold"
+                        >
+                          {reviewMutation.isPending
+                            ? "Saving..."
+                            : "Save Override & Publish"}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setOverrideId(null)}
+                          className="h-8 text-[12px]"
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={reviewMutation.isPending}
+                        onClick={() => handleReview(item, "APPROVED")}
+                        className="h-8 rounded-[7px] text-[12px] font-semibold"
+                      >
+                        <Check className="size-3.5" />
+                        <span>Approve &amp; Publish</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={reviewMutation.isPending}
+                        onClick={() => handleOpenOverride(item)}
+                        className="h-8 rounded-[7px] text-[12px] font-semibold"
+                      >
+                        Override
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={reviewMutation.isPending}
+                        onClick={() => handleReview(item, "REJECTED")}
+                        className="h-8 rounded-[7px] text-[12px] font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <X className="size-3.5" />
+                        <span>Reject</span>
+                      </Button>
+                    </div>
+                  )
+                ) : null}
+              </div>
+            );
+          })}
+
+          {totalPages > 1 ? (
+            <div className="overflow-hidden rounded-[12px] border border-border bg-card">
+              <AdminPagination
+                page={page}
+                limit={limit}
+                total={total}
+                totalPages={totalPages}
+                itemLabel="evaluations"
+                onPageChange={setPage}
+                onLimitChange={(next) => {
+                  setLimit(next);
+                  setPage(1);
+                }}
+              />
+            </div>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function InstructorGradingClient() {
   const [activeTab, setActiveTab] = useState<QueueTab>("assignments");
   const [subPage, setSubPage] = useState(1);
@@ -518,12 +869,18 @@ export function InstructorGradingClient() {
     page: quizPage,
     limit: quizLimit,
   });
+  const pendingAiCountQuery = useInstructorAiEvaluations({
+    status: "PENDING",
+    page: 1,
+    limit: 1,
+  });
   const publishMutation = usePublishGrade();
 
   const submissions = subsQuery.data?.data ?? [];
   const attempts = quizzesQuery.data?.data ?? [];
   const subTotal = subsQuery.data?.meta?.total ?? submissions.length;
   const quizTotal = quizzesQuery.data?.meta?.total ?? attempts.length;
+  const aiPendingTotal = pendingAiCountQuery.data?.meta?.total ?? 0;
   const totalPending = subTotal + quizTotal;
 
   const activeSubmission =
@@ -619,11 +976,40 @@ export function InstructorGradingClient() {
             )}
           />
         </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "ai-reviews"}
+          onClick={() => setActiveTab("ai-reviews")}
+          className={cn(
+            "flex cursor-pointer flex-col items-center gap-[11px] pt-3 text-[13px] whitespace-nowrap transition-colors",
+            activeTab === "ai-reviews"
+              ? "font-semibold text-primary"
+              : "font-medium text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Sparkles className="size-3.5" />
+            <span>AI Review Queue</span>
+            <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10.5px]">
+              {aiPendingTotal}
+            </span>
+          </span>
+          <span
+            className={cn(
+              "h-[2px] w-full",
+              activeTab === "ai-reviews" ? "bg-primary" : "bg-transparent",
+            )}
+          />
+        </button>
       </div>
 
       {/* Main Content */}
       <main className="flex flex-1 flex-col gap-6 p-4 sm:p-7">
-        {activeTab === "assignments" ? (
+        {activeTab === "ai-reviews" ? (
+          <AiReviewQueueTab />
+        ) : activeTab === "assignments" ? (
           subsQuery.isLoading ? (
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
               <div className="space-y-2.5">

@@ -1,6 +1,7 @@
 import httpStatus from "http-status";
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../utils/AppError.js";
+import { upsertLessonEmbedding } from "../chat/chat.indexer.js";
 import { invalidateCourseListCache } from "../course/course.cache.js";
 import {
 	type CourseActor,
@@ -298,6 +299,9 @@ const createLesson = async (
 	});
 
 	await invalidateCourseListCache();
+	void upsertLessonEmbedding(created.id).catch((err) =>
+		console.warn("Lesson indexing skipped:", err instanceof Error ? err.message : err),
+	);
 
 	return created;
 };
@@ -356,6 +360,9 @@ const updateLesson = async (
 	});
 
 	await invalidateCourseListCache();
+	void upsertLessonEmbedding(updated.id).catch((err) =>
+		console.warn("Lesson indexing skipped:", err instanceof Error ? err.message : err),
+	);
 
 	return updated;
 };
@@ -429,6 +436,9 @@ const deleteLesson = async (lessonId: string, user: CourseActor) => {
 	});
 
 	await invalidateCourseListCache();
+	void upsertLessonEmbedding(deleted.id).catch((err) =>
+		console.warn("Lesson indexing skipped:", err instanceof Error ? err.message : err),
+	);
 
 	return deleted;
 };

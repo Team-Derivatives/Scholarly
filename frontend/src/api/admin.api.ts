@@ -268,7 +268,12 @@ export const getNotifications = async (params?: {
   isRead?: boolean;
   page?: number;
   limit?: number;
-}): Promise<ApiResponse<NotificationRecord[]>> => {
+}): Promise<
+  ApiResponse<
+    | { notifications: NotificationRecord[]; unreadCount: number }
+    | NotificationRecord[]
+  >
+> => {
   return apiClient("/notifications", {
     method: "GET",
     query: cleanParams(params),
