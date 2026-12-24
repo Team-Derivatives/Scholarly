@@ -89,7 +89,7 @@ app.use("/api/v1/uploads", uploadRoutes);
 app.use("/api/v1", enrollmentRoutes);
 app.use("/api/v1", progressRoutes);
 app.use("/api/v1", attendanceRoutes);
-app.use("/api/v1/chat", ChatRoutes);
+app.use("/api/v1/ai/chat", ChatRoutes);
 app.use("/api/v1/ai", AIRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/assignments", AssignmentRoutes);
