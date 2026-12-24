@@ -20,10 +20,11 @@ const toResult = async (
   payment: ExistingOrder["payments"][number],
   idempotentReplay: boolean,
 ): Promise<CheckoutResult> => {
+  const clientUrl = (process.env.CLIENT_URL ?? "").replace(/\/$/, "");
   const checkoutUrl =
     payment.status === "PENDING"
       ? await createCheckoutUrl(payment.id)
-      : `${process.env.CLIENT_URL}/payment/${payment.status === "SUCCESS" ? "success" : "failed"}`;
+      : `${clientUrl}/payments/${payment.status === "SUCCESS" ? "success" : "fail"}`;
 
   return {
     order: {
