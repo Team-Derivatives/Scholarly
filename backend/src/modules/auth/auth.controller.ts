@@ -22,7 +22,7 @@ import type { AuthenticatedRequest } from "./auth.middleware.js";
 import { AppError } from "../../utils/AppError.js";
 import { catchAsync } from "../../utils/catchAsync.js";
 import { sendResponse } from "../../utils/sendResponse.js";
-import { prisma } from "@/src/lib/prisma.js";
+import { prisma } from "../../lib/prisma.js";
 
 // Convert Express headers to Web Headers
 const getRequestHeaders = (req: Request): Headers => {

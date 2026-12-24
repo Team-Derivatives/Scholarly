@@ -1,12 +1,12 @@
 import httpStatus from "http-status";
-import { notification_type, user_role } from "../../../generated/prisma/enums";
-import { prisma } from "../../lib/prisma";
-import { AppError } from "../../utils/AppError";
+import { notification_type, user_role } from "../../../generated/prisma/enums.js";
+import { prisma } from "../../lib/prisma.js";
+import { AppError } from "../../utils/AppError.js";
 import type {
   IAuthUser,
   ICreateRecommendationPayload,
   IListRecommendationsQuery,
-} from "./ai.interface";
+} from "./ai.interface.js";
 
 const assertRecommendationAccess = async (user: IAuthUser, id: string) => {
   const item = await prisma.recommendation.findUnique({ where: { id } });

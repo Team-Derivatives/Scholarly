@@ -7,7 +7,7 @@ import {
 } from "node:crypto";
 
 import { prisma } from "../../lib/prisma.js";
-import { Prisma } from "@/generated/prisma/client.js";
+import { Prisma } from "../../../generated/prisma/client.js";
 
 const ACCESS_TOKEN_SECRET = process.env.ACCESS_TOKEN_SECRET;
 

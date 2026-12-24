@@ -1,12 +1,12 @@
 import { Router } from "express";
-import { user_role } from "../../../generated/prisma/enums";
-import { checkAuth } from "../../middlewares/checkAuth";
-import { validateRequest } from "../../middlewares/validateRequest";
-import { ChatController } from "./chat.controller";
+import { user_role } from "../../../generated/prisma/enums.js";
+import { checkAuth } from "../../middlewares/checkAuth.js";
+import { validateRequest } from "../../middlewares/validateRequest.js";
+import { ChatController } from "./chat.controller.js";
 import {
   CreateChatSessionZodSchema,
   SendChatMessageZodSchema,
-} from "./chat.validation";
+} from "./chat.validation.js";
 
 const router = Router();
 

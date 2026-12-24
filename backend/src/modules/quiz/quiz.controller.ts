@@ -24,9 +24,9 @@ submitQuizAttemptSchema,
 } from "./quiz.validation.js";
 
 import { QuizService } from "./quiz.service.js";
-import { AppError } from "@/src/utils/AppError.js";
-import { catchAsync } from "@/src/utils/catchAsync.js";
-import { sendResponse } from "@/src/utils/sendResponse.js";
+import { AppError } from "../../utils/AppError.js";
+import { catchAsync } from "../../utils/catchAsync.js";
+import { sendResponse } from "../../utils/sendResponse.js";
 
 const parseInput = async <T>(
 	schema: z.ZodType<T>,

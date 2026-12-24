@@ -1,13 +1,13 @@
 import httpStatus from "http-status";
-import { notification_type, user_role } from "../../../generated/prisma/enums";
-import { prisma } from "../../lib/prisma";
-import { AppError } from "../../utils/AppError";
+import { notification_type, user_role } from "../../../generated/prisma/enums.js";
+import { prisma } from "../../lib/prisma.js";
+import { AppError } from "../../utils/AppError.js";
 import type {
   IAuthUser,
   ICreateLearningGapPayload,
   IListLearningGapsQuery,
   IUpdateLearningGapPayload,
-} from "./ai.interface";
+} from "./ai.interface.js";
 
 const assertCourseManageAccess = async (user: IAuthUser, courseId: string) => {
   const course = await prisma.course.findUnique({

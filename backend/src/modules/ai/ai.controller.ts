@@ -4,16 +4,16 @@ import {
   ai_evaluation_status,
   ai_generation_type,
   type user_role,
-} from "../../../generated/prisma/enums";
-import { AppError } from "../../utils/AppError";
-import { catchAsync } from "../../utils/catchAsync";
-import { sendResponse } from "../../utils/sendResponse";
-import type { IAuthUser } from "./ai.interface";
-import { AiUuidParamZodSchema } from "./ai.validation";
-import { AIEvaluationServices } from "./aiEvaluation.service";
-import { AIGenerationServices } from "./aiGeneration.service";
-import { LearningGapServices } from "./learningGap.service";
-import { RecommendationServices } from "./recommendation.service";
+} from "../../../generated/prisma/enums.js";
+import { AppError } from "../../utils/AppError.js";
+import { catchAsync } from "../../utils/catchAsync.js";
+import { sendResponse } from "../../utils/sendResponse.js";
+import type { IAuthUser } from "./ai.interface.js";
+import { AiUuidParamZodSchema } from "./ai.validation.js";
+import { AIEvaluationServices } from "./aiEvaluation.service.js";
+import { AIGenerationServices } from "./aiGeneration.service.js";
+import { LearningGapServices } from "./learningGap.service.js";
+import { RecommendationServices } from "./recommendation.service.js";
 
 type TAuthenticatedRequest = Request & {
   user?: {

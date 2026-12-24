@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import httpStatus from "http-status";
-import { prisma } from "../../lib/prisma";
-import { AppError } from "../../utils/AppError";
+import { prisma } from "../../lib/prisma.js";
+import { AppError } from "../../utils/AppError.js";
 import { bkashRequest } from "./gateway.js";
 
 const completePayment = (transactionId: string) =>

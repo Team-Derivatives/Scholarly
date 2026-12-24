@@ -1,7 +1,7 @@
 import pg from "pg";
 import { PGVectorStore } from "@langchain/pgvector";
-import config from "../config";
-import { embeddings } from "./llm";
+import config from "../config/index.js";
+import { embeddings } from "./llm.js";
 
 const vectorPool = new pg.Pool({
   connectionString: config.database_url,
