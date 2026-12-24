@@ -13,6 +13,7 @@
   --color-focal-teal: var(--focal-teal);
   --color-cta-band: var(--cta-band);
   --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-brand-accent: var(--accent);
   --color-brand-on-accent: var(--accent-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -75,6 +76,7 @@
   --focal-teal: #134e4a;
   --cta-band: #0f766e;
   --success: #16a34a;
+  --warning: #d97706;
   --chart-1: #0f766e;
   --chart-2: #14b8a6;
   --chart-3: #134e4a;
@@ -113,6 +115,7 @@
   --focal-teal: #134e4a;
   --cta-band: #134e4a;
   --success: #4ade80;
+  --warning: #fbbf24;
   --chart-1: #2dd4bf;
   --chart-2: #14b8a6;
   --chart-3: #99f6e4;

@@ -1,1 +1,11 @@
-export {};
+export { CourseStudioClient } from "./CourseStudioClient";
+export { CreateInstructorCourseDialog } from "./CreateInstructorCourseDialog";
+export { InstructorAttendanceClient } from "./InstructorAttendanceClient";
+export { InstructorCoursesClient } from "./InstructorCoursesClient";
+export { InstructorGradingClient } from "./InstructorGradingClient";
+export { InstructorStudentsClient } from "./InstructorStudentsClient";
+export { QuizQuestionCard } from "./QuizQuestionCard";
+export { StudioAssignmentsTab } from "./StudioAssignmentsTab";
+export { StudioBasicsTab } from "./StudioBasicsTab";
+export { StudioCurriculumTab } from "./StudioCurriculumTab";
+export { StudioQuizzesTab } from "./StudioQuizzesTab";

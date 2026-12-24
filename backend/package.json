@@ -9,9 +9,11 @@
     "vercel-build": "prisma generate",
     "start": "node dist/src/server.js",
     "seed": "tsx src/seed/seed.ts",
-    "test": "node --import tsx --test tests/**/*.test.ts",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev"
+    "prisma:migrate": "prisma migrate dev",
+    "test": "vitest run",
+    "test:watch": "vitest"
+
   },
   "keywords": [],
   "author": "",
@@ -19,6 +21,9 @@
   "type": "module",
   "dependencies": {
     "@google/genai": "^3.9.0",
+    "@langchain/core": "^1.5.7",
+    "@langchain/openai": "^1.9.1",
+    "@langchain/pgvector": "^0.1.0",
     "@neondatabase/serverless": "^1.2.2",
     "@prisma/adapter-neon": "^7.10.1",
     "@prisma/adapter-pg": "^7.10.1",
@@ -51,8 +56,11 @@
     "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
     "prisma": "^7.10.1",
+    "supertest": "^7.3.2",
     "tsx": "^4.23.16",
-    "typescript": "^7.0.2"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

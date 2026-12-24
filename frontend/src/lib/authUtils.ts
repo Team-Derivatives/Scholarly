@@ -36,6 +36,8 @@ export function decodeJwtPayload(token?: string | null): JWTPayload | null {
   }
 }
 
+const REFRESH_TOKEN_STORAGE_KEY = "refreshToken";
+
 /**
  * Synchronizes accessToken to document.cookie on the frontend domain so
  * Next.js proxy.ts detects the session across cross-origin deployments.
@@ -51,10 +53,36 @@ export function syncClientAuthCookie(
   document.cookie = `accessToken=${encodeURIComponent(token)}; path=/; max-age=${maxAgeSeconds}; SameSite=Lax${secureFlag}`;
 }
 
+export function syncClientRefreshToken(token?: string | null) {
+  if (typeof window === "undefined" || !token) return;
+  try {
+    window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, token);
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+export function getClientRefreshToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function clearClientAuthCookie() {
-  if (typeof document === "undefined") return;
-  document.cookie =
-    "accessToken=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
+  if (typeof document !== "undefined") {
+    document.cookie =
+      "accessToken=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
+  }
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
+    } catch {
+      // Ignore storage access errors
+    }
+  }
 }
 
 export function getClientAuthToken(): string | null {
@@ -144,4 +172,56 @@ export function resolvePostAuthUrl(options: {
   }
 
   return cleanRedirect;
+}
+
+/**
+ * Evaluates password strength across length, mixed case, digits, and symbols.
+ */
+export function getPasswordStrength(password: string) {
+  if (!password) {
+    return {
+      score: 0,
+      barClass: "bg-border",
+      textClass: "text-muted-foreground",
+      label: "Use 8+ chars, a number & a symbol",
+    };
+  }
+
+  let score = 0;
+  if (password.length >= 8) score += 1;
+  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1;
+  if (/\d/.test(password)) score += 1;
+  if (/[^A-Za-z0-9]/.test(password)) score += 1;
+  if (score === 0) score = 1;
+
+  if (score === 1) {
+    return {
+      score,
+      barClass: "bg-destructive",
+      textClass: "text-destructive",
+      label: "Weak · Use at least 8 characters",
+    };
+  }
+  if (score === 2) {
+    return {
+      score,
+      barClass: "bg-amber-500",
+      textClass: "text-amber-600 dark:text-amber-400",
+      label: "Fair · Add a number or symbol",
+    };
+  }
+  if (score === 3) {
+    return {
+      score,
+      barClass: "bg-primary",
+      textClass: "text-primary",
+      label: "Good · Add a symbol for a strong password",
+    };
+  }
+  return {
+    score,
+    barClass: "bg-success",
+    textClass: "text-success",
+    label: "Strong · 8+ chars, number & symbol",
+  };
 }

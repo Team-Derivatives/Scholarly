@@ -89,15 +89,15 @@
 
 ### 2.3 Categories (`/categories`)
 
-*Tables: `categories*`
+*Tables: `categories`*
 
 | CRUD | Method | Endpoint | Access | Request Body / Query | Behavior / Response |
 | --- | --- | --- | --- | --- | --- |
-| **Create** | `POST` | `/categories` | `ADMIN` | `{ name, description? }` | Creates a new course category (`201`) |
-| **Read** | `GET` | `/categories` | Public | `?search=` | Lists all categories with course count (`200`) |
-| **Read** | `GET` | `/categories/:categoryId` | Public | — | Returns category details (`200`) |
-| **Update** | `PATCH` | `/categories/:categoryId` | `ADMIN` | `{ name?, description? }` | Updates category metadata (`200`) |
-| **Delete** | `DELETE` | `/categories/:categoryId` | `ADMIN` | — | Deletes category (sets linked `courses.categoryId` to null or blocks if required) (`200`) |
+| **Create** | `POST` | `/categories` | `ADMIN` | `{ name (2-150), description? }` | Rejects case-insensitive duplicate `name` (`409`); creates category (`201`) |
+| **Read** | `GET` | `/categories` | Public | `?search=` | Case-insensitive search on `name`, ordered by `name` asc, includes `PUBLISHED` course count (`200`) |
+| **Read** | `GET` | `/categories/:categoryId` | Public | — | Validates UUID (`400`); returns category with `PUBLISHED` course count (`200`, `404` if missing) |
+| **Update** | `PATCH` | `/categories/:categoryId` | `ADMIN` | `{ name?, description? }` (≥ 1 field) | Updates metadata (`200`, `404` if missing, `409` on duplicate `name`); invalidates course list cache |
+| **Delete** | `DELETE` | `/categories/:categoryId` | `ADMIN` | — | Deletes category (`404` if missing; sets linked `courses.categoryId` to `null` via `ON DELETE SET NULL`); invalidates course list cache (`200`) |
 
 ---
 
@@ -107,34 +107,34 @@
 
 | CRUD | Method | Endpoint | Access | Request Body / Query | Behavior / Response |
 | --- | --- | --- | --- | --- | --- |
-| **Create** | `POST` | `/courses` | `INSTRUCTOR`, `ADMIN` | `{ title, categoryId?, description?, thumbnail?, price }` | Generates unique `slug`; creates course in `DRAFT` (`201`) |
-| **Read** | `GET` | `/courses` | Public | `?categoryId=&minPrice=&maxPrice=&search=&page=&limit=` | Lists `PUBLISHED` courses (Redis cached) (`200`) |
-| **Read** | `GET` | `/courses/instructor/my` | `INSTRUCTOR` | `?status=&page=&limit=` | Lists courses where `instructorId = currentUser.id` (`200`) |
-| **Read** | `GET` | `/courses/:slugOrId` | Public | — | Returns course info, instructor profile, category & module/lesson outline (`200`) |
-| **Update** | `PATCH` | `/courses/:courseId` | Owner / `ADMIN` | `{ title?, categoryId?, description?, thumbnail?, price? }` | Updates course details; invalidates cache (`200`) |
-| **Update** | `PATCH` | `/courses/:courseId/status` | Owner / `ADMIN` | `{ status: "DRAFT" | "PUBLISHED" | "ARCHIVED" }` | Transitions `course_status` (`200`) |
-| **Delete** | `DELETE` | `/courses/:courseId` | Owner / `ADMIN` | — | Deletes `DRAFT` course or archives if enrollments exist (`200`) |
+| **Create** | `POST` | `/courses` | `INSTRUCTOR`, `ADMIN` | `{ title (3-200), categoryId?, description?, thumbnail? (URL), price? (>= 0, default 0), learningOutcomes? (1-200 chars each, max 20) }` | `instructorId` from user; validates `categoryId` (`404`); unique `slug` (`-2`, `-3`... + retry, fallback `"course"`); `DRAFT`; invalidates list cache (`201`) |
+| **Read** | `GET` | `/courses` | Public | `?categoryId=&minPrice=&maxPrice=&search=&sortBy=createdAt&sortOrder=desc&page=1&limit=12` (max `50`; `sortBy`: `createdAt|price|title|popularity`) | `PUBLISHED` only, `minPrice > maxPrice` → `400`; includes `instructor.image`, `_count.modules`, `_count.enrollments` (`ACTIVE`/`COMPLETED`), `lessonsCount` (published), `totalDuration` (seconds); fail-open versioned Redis cache (`120s` TTL) + `X-Cache: HIT|MISS`; `meta` pagination (`200`) |
+| **Read** | `GET` | `/courses/instructor/my` | `INSTRUCTOR` | `?status=&categoryId=&search=&page=1&limit=10` (max `50`) | Lists owner's courses with `category`, `_count.modules`, `_count.enrollments` (`ACTIVE`/`COMPLETED`), `lessonsCount` (all lessons), `grossRevenue` (sum of `order_items.price` where order has `SUCCESS` payment), & `meta` (`200`) |
+| **Read** | `GET` | `/courses/:slugOrId` | Public (`optionalAuth`) / Owner / `ADMIN` | — | UUID → `id` else `slug`; owner/`ADMIN` sees any status + all modules & lessons (`isPublished`, `isPreview`); others see `PUBLISHED` only (`404` otherwise) + published outline (`id, title, duration, orderIndex, isPreview`, `videoUrl` only if `isPreview`); includes `learningOutcomes`, `_count.enrollments`, & `instructor` (`id, name, image, headline, bio, coursesCount, studentsCount`) (`200`) |
+| **Update** | `PATCH` | `/courses/:courseId` | Owner / `ADMIN` | `{ title?, categoryId?, description?, thumbnail?, price?, learningOutcomes? }` (≥ 1 field; `learningOutcomes`: 1-200 chars, max 20) | Updates course details without changing `slug`; invalidates course list cache (`200`) |
+| **Update** | `PATCH` | `/courses/:courseId/status` | Owner / `ADMIN` | `{ status: "DRAFT" | "PUBLISHED" | "ARCHIVED" }` | Allowed: `DRAFT→PUBLISHED`, `PUBLISHED→ARCHIVED`, `ARCHIVED→PUBLISHED`, `PUBLISHED→DRAFT` (`400` otherwise). Publishing requires ≥ 1 module with ≥ 1 published lesson (`400`); invalidates list cache (`200`) |
+| **Delete** | `DELETE` | `/courses/:courseId` | Owner / `ADMIN` | — | Permanently deletes `DRAFT` course with 0 enrollments (cascades modules/lessons); otherwise sets status to `ARCHIVED`; invalidates list cache (`200`) |
 
 ---
 
 ### 2.5 Curriculum: Modules, Lessons & Summaries
 
-*Tables: `modules`, `lessons`, `lesson_summaries*`
+*Tables: `modules`, `lessons`, `lesson_summaries`*
 
 | CRUD | Method | Endpoint | Access | Request Body / Query | Behavior / Response |
 | --- | --- | --- | --- | --- | --- |
-| **Create** | `POST` | `/courses/:courseId/modules` | Owner | `{ title, description?, orderIndex }` | Adds module to course (`201`) |
-| **Read** | `GET` | `/courses/:courseId/modules` | Public / Enrolled | — | Lists modules ordered by `orderIndex` with lessons (`200`) |
-| **Update** | `PATCH` | `/modules/:moduleId` | Owner | `{ title?, description?, orderIndex? }` | Updates module (`200`) |
-| **Update** | `PATCH` | `/courses/:courseId/modules/reorder` | Owner | `{ items: [{ id, orderIndex }] }` | Batch-updates module `orderIndex` in transaction (`200`) |
-| **Delete** | `DELETE` | `/modules/:moduleId` | Owner | — | Deletes module and cascades child lessons (`200`) |
-| **Create** | `POST` | `/modules/:moduleId/lessons` | Owner | `{ title, content?, videoUrl?, duration?, orderIndex, isPublished? }` | Creates lesson under module (`201`) |
-| **Read** | `GET` | `/lessons/:lessonId` | Enrolled / Owner | — | Returns full lesson content & latest `lesson_summaries` (`200`) |
-| **Update** | `PATCH` | `/lessons/:lessonId` | Owner | `{ title?, content?, videoUrl?, duration?, isPublished? }` | Updates lesson (`200`) |
-| **Update** | `PATCH` | `/modules/:moduleId/lessons/reorder` | Owner | `{ items: [{ id, orderIndex }] }` | Batch-updates lesson `orderIndex` (`200`) |
-| **Delete** | `DELETE` | `/lessons/:lessonId` | Owner | — | Deletes lesson (`200`) |
-| **Read** | `GET` | `/lessons/:lessonId/summary` | Enrolled / Owner | — | Returns stored `lesson_summaries` for lesson (`200`) |
-| **Create** | `POST` | `/uploads/sign` | Auth | `{ folder, resourceType }` | Returns signed Cloudinary upload URL/signature (`200`) |
+| **Create** | `POST` | `/courses/:courseId/modules` | Owner / `ADMIN` | `{ title (2-200), description?, orderIndex? }` | Adds module (`orderIndex` defaults to max + 1) (`201`) |
+| **Read** | `GET` | `/courses/:courseId/modules` | Public (`optionalAuth`) / Owner / `ADMIN` | — | Owner/`ADMIN` sees all modules & lessons (even on non-`PUBLISHED` courses); others get published lesson outline (`id, title, duration, orderIndex, isPreview`, plus `videoUrl` only if `isPreview`) on `PUBLISHED` courses only (`404` otherwise) (`200`) |
+| **Update** | `PATCH` | `/modules/:moduleId` | Owner / `ADMIN` | `{ title?, description?, orderIndex? }` (≥ 1 field) | Updates module (`200`) |
+| **Update** | `PATCH` | `/courses/:courseId/modules/reorder` | Owner / `ADMIN` | `{ items: [{ id, orderIndex }] }` (non-empty, unique IDs) | Verifies all IDs belong to `courseId` (`400`); batch-updates `orderIndex` in `prisma.$transaction` (`200`) |
+| **Delete** | `DELETE` | `/modules/:moduleId` | Owner / `ADMIN` | — | Deletes module, cascades child lessons (`onDelete: Cascade`), & invalidates course list cache (`200`) |
+| **Create** | `POST` | `/modules/:moduleId/lessons` | Owner / `ADMIN` | `{ title (2-200), content?, videoUrl? (URL), duration? (int >= 0, seconds), orderIndex?, isPublished?, isPreview? (default false) }` | Creates lesson (`orderIndex` defaults to max + 1) & invalidates course list cache (`201`) |
+| **Read** | `GET` | `/lessons/:lessonId` | Enrolled / Preview / Owner / `ADMIN` | — | Non-enrolled logged-in user allowed if `isPreview` & `isPublished` & course `PUBLISHED`; otherwise requires `ACTIVE`/`COMPLETED` enrollment (`403`; `404` if missing); returns full lesson & latest `summary` or `null` (`200`) |
+| **Update** | `PATCH` | `/lessons/:lessonId` | Owner / `ADMIN` | `{ title?, content?, videoUrl?, duration? (seconds), isPublished?, isPreview? }` (≥ 1 field) | Updates lesson & invalidates course list cache (`200`) |
+| **Update** | `PATCH` | `/modules/:moduleId/lessons/reorder` | Owner / `ADMIN` | `{ items: [{ id, orderIndex }] }` (non-empty, unique IDs) | Verifies all IDs belong to `moduleId` (`400`); batch-updates `orderIndex` in `prisma.$transaction` (`200`) |
+| **Delete** | `DELETE` | `/lessons/:lessonId` | Owner / `ADMIN` | — | Deletes lesson & invalidates course list cache (`200`) |
+| **Read** | `GET` | `/lessons/:lessonId/summary` | Enrolled / Preview / Owner / `ADMIN` | — | Same access as `GET /lessons/:lessonId`; returns latest `lesson_summaries` (`404` if none exists) (`200`) |
+| **Create** | `POST` | `/uploads/sign` | Auth | `{ folder, resourceType }` | `resourceType`: `image|video|raw`; `folder`: `course-thumbnails|lesson-videos|lesson-files|avatars` (`avatars` any role; others `INSTRUCTOR`/`ADMIN` only, else `403`); prefixes `scholarly/`; returns `{ cloudName, apiKey, timestamp, signature, folder, resourceType, uploadUrl }` (`200`) |
 
 ---
 
@@ -144,13 +144,13 @@
 
 | CRUD | Method | Endpoint | Access | Request Body / Query | Behavior / Response |
 | --- | --- | --- | --- | --- | --- |
-| **Create** | `POST` | `/enrollments/free` | `STUDENT` | `{ courseId }` | Enrolls student in a `price: 0` course as `ACTIVE` (`201`) |
-| **Read** | `GET` | `/enrollments/my` | `STUDENT` | `?status=` | Lists student's enrollments + computed progress % (`200`) |
-| **Read** | `GET` | `/courses/:courseId/enrollments` | Owner / `ADMIN` | `?status=&search=&page=&limit=` | Lists enrolled students for a course (`200`) |
-| **Update** | `PATCH` | `/enrollments/:enrollmentId/status` | Owner / `ADMIN` | `{ status: "ACTIVE" | "COMPLETED" | "CANCELLED" }` | Updates enrollment status (`200`) |
-| **Read** | `GET` | `/courses/:courseId/learn` | Enrolled | — | Full curriculum tree + per-lesson `lesson_progress` (`200`) |
-| **Update** | `PUT` | `/lessons/:lessonId/progress` | Enrolled | `{ progressPercentage, isCompleted? }` | Upserts `lesson_progress`; marks `completedAt` and checks course completion (`200`) |
-| **Delete** | `DELETE` | `/enrollments/:enrollmentId` | Student / `ADMIN` | — | Cancels enrollment (`status: "CANCELLED"`) (`200`) |
+| **Create** | `POST` | `/enrollments/free` | `STUDENT` | `{ courseId (uuid) }` | Course must exist (`404`), be `PUBLISHED` & `price: 0` (`400` otherwise). `409` if already `ACTIVE`/`COMPLETED`; reactivates `CANCELLED`/`PENDING` to `ACTIVE` (`completedAt: null`) or creates `ACTIVE`; invalidates course list cache (`201`) |
+| **Read** | `GET` | `/enrollments/my` | `STUDENT` | `?status=PENDING|ACTIVE|COMPLETED|CANCELLED` | Lists student's enrollments (newest first) with `course { id, title, slug, thumbnail, instructor { id, name } }` & `progress { completedLessons, totalLessons, progressPercentage }` (published lessons only) (`200`) |
+| **Read** | `GET` | `/courses/:courseId/enrollments` | Owner / `ADMIN` | `?status=&search=&page=1&limit=20` (max `50`) | `search` on student `name`/`email`; returns `student { id, name, email, image }`, `status`, `enrolledAt`, `completedAt`, `progress`, & `meta` (`200`) |
+| **Update** | `PATCH` | `/enrollments/:enrollmentId/status` | Owner / `ADMIN` | `{ status: "ACTIVE" | "COMPLETED" | "CANCELLED" }` | Sets `completedAt` to now on `COMPLETED`, `null` on `ACTIVE`/`CANCELLED`; invalidates course list cache (`200`) |
+| **Read** | `GET` | `/courses/:courseId/learn` | Enrolled (`ACTIVE`/`COMPLETED`) / Owner / `ADMIN` | — | `404` if course missing, `403` otherwise; returns `course { id, title, slug }`, `modules` with published `lessons` (`id, title, duration, orderIndex, isPreview, progress`) & `summary { totalLessons, completedLessons, progressPercentage, resumeLessonId }` (`200`) |
+| **Update** | `PUT` | `/lessons/:lessonId/progress` | Enrolled `STUDENT` (`ACTIVE`/`COMPLETED`) | `{ progressPercentage (0-100), isCompleted? }` | Published lesson required (`404` otherwise, `403` if not enrolled). Upserts `lesson_progress` & `lastWatchedAt`; `100%` or `isCompleted: true` marks completed (keeps `completedAt` & `100%` unless `isCompleted: false`); syncs `Enrollment` `ACTIVE`↔`COMPLETED` in transaction; returns progress + `{ totalLessons, completedLessons, progressPercentage, courseCompleted }` (`200`) |
+| **Delete** | `DELETE` | `/enrollments/:enrollmentId` | Student (Owner) / `ADMIN` | — | Soft-cancels (`status: "CANCELLED"`); returns `200` even if already `CANCELLED`; invalidates course list cache (`200`) |
 
 ---
 
@@ -160,12 +160,12 @@
 
 | CRUD | Method | Endpoint | Access | Request Body / Query | Behavior / Response |
 | --- | --- | --- | --- | --- | --- |
-| **Create** | `POST` | `/courses/:courseId/attendance-sessions` | Owner | `{ lessonId?, title?, sessionDate, records?: [{ studentId, status }] }` | Creates `attendance_sessions` & bulk-inserts `attendance_records` (`201`) |
-| **Read** | `GET` | `/courses/:courseId/attendance-sessions` | Owner | `?from=&to=&lessonId=` | Lists sessions & student attendance summary (`200`) |
-| **Read** | `GET` | `/attendance-sessions/:sessionId` | Owner | — | Detailed session with all `attendance_records` (`200`) |
-| **Read** | `GET` | `/courses/:courseId/attendance/me` | Enrolled | — | Returns logged-in student's attendance records & rate (`200`) |
-| **Update** | `PATCH` | `/attendance-records/:recordId` | Owner | `{ status: "PRESENT" | "ABSENT" | "LATE" }` | Updates student attendance status (`200`) |
-| **Delete** | `DELETE` | `/attendance-sessions/:sessionId` | Owner | — | Deletes session & its records (`200`) |
+| **Create** | `POST` | `/courses/:courseId/attendance-sessions` | Course `INSTRUCTOR` only | `{ lessonId? (uuid), title? (max 255), sessionDate (ISO), records?: [{ studentId, status }] }` | `lessonId` must belong to `courseId` (`400`); unique `studentId`s with `ACTIVE`/`COMPLETED` enrollment (`400` listing invalid IDs). Creates session + full roster in `prisma.$transaction` (omitted enrolled students default to `ABSENT`) (`201`) |
+| **Read** | `GET` | `/courses/:courseId/attendance-sessions` | Course `INSTRUCTOR` / `ADMIN` | `?from=&to=&lessonId=&page=1&limit=20` (max `100`) | Newest `sessionDate` first; returns `{ sessions, studentSummary }` & `meta`. Each session has `lesson` & `counts { present, late, absent, total }`; `studentSummary` has `attendanceRate = (PRESENT + LATE) / total * 100` (1 decimal, `0` if `total = 0`) (`200`) |
+| **Read** | `GET` | `/attendance-sessions/:sessionId` | Course `INSTRUCTOR` / `ADMIN` | — | Returns session with `lesson` & `records` (`student { id, name, email, image }`) ordered by student `name` asc (`200`) |
+| **Read** | `GET` | `/courses/:courseId/attendance/me` | Enrolled `STUDENT` (`ACTIVE`/`COMPLETED`) | — | `404` if course missing, `403` if not enrolled; returns `records` (newest session first with `session` & `lesson`) & `summary { present, late, absent, total, attendanceRate }` (`200`) |
+| **Update** | `PATCH` | `/attendance-records/:recordId` | Course `INSTRUCTOR` only | `{ status: "PRESENT" | "ABSENT" | "LATE" }` | Updates `status` and sets `markedAt` to now (`200`) |
+| **Delete** | `DELETE` | `/attendance-sessions/:sessionId` | Course `INSTRUCTOR` only | — | Deletes session and cascades child `attendance_records` (`onDelete: Cascade`) (`200`) |
 
 ---
 

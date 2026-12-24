@@ -6,7 +6,8 @@ import {
   randomUUID,
 } from "node:crypto";
 
-import { prisma } from "../../config/prisma.js";
+import { prisma } from "../../lib/prisma.js";
+import { Prisma } from "@/generated/prisma/client.js";
 
 const ACCESS_TOKEN_SECRET = process.env.ACCESS_TOKEN_SECRET;
 
@@ -97,7 +98,8 @@ export const rotateRefreshToken = async (
 ) => {
   const oldTokenHash = hashRefreshToken(oldRefreshToken);
 
-  const result = await prisma.$transaction(async (tx) => {
+const result = await prisma.$transaction(
+  async (tx: Prisma.TransactionClient) => {
     const storedToken = await tx.refreshToken.findUnique({
       where: { tokenHash: oldTokenHash },
     });

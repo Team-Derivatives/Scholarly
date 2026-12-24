@@ -1,9 +1,8 @@
 "use client";
 
-import { ArrowRight, LogOut, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowRight, LogOut, ShieldAlert } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import Logo from "@/asset/svg/Logo";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { clearClientAuthCookie, getRoleDashboardUrl } from "@/lib/authUtils";
@@ -61,21 +60,10 @@ export function RoleGuard({
     if (fallback) return <>{fallback}</>;
 
     return (
-      <div className="flex min-h-[60vh] w-full flex-col items-center justify-center px-4 py-12">
-        <div className="flex max-w-sm flex-col items-center gap-4 text-center">
-          <div className="relative flex items-center justify-center">
-            <Logo size={48} />
-            <div className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-              <ShieldCheck className="size-3" />
-            </div>
-          </div>
-          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Spinner className="text-primary" />
-            <span>Verifying Clearance...</span>
-          </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Authenticating session credentials and role access permissions.
-          </p>
+      <div className="flex min-h-[60vh] w-full items-center justify-center">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Spinner className="size-4 text-primary" />
+          <span>Loading...</span>
         </div>
       </div>
     );
@@ -83,12 +71,10 @@ export function RoleGuard({
 
   if (!isAuthenticated || !user) {
     return (
-      <div className="flex min-h-[60vh] w-full flex-col items-center justify-center px-4 py-12">
-        <div className="flex max-w-sm flex-col items-center gap-3 text-center">
-          <Spinner className="text-primary" />
-          <p className="text-sm font-medium text-foreground">
-            Session required. Redirecting to login...
-          </p>
+      <div className="flex min-h-[60vh] w-full items-center justify-center">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Spinner className="size-4 text-primary" />
+          <span>Redirecting...</span>
         </div>
       </div>
     );

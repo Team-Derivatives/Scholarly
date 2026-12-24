@@ -1,7 +1,7 @@
 
 import type { Request, Response, NextFunction } from "express";
 import { jwtVerify } from "jose";
-import { prisma } from "../../config/prisma.js";
+import { prisma } from "../../lib/prisma.js";
 
 const secret = process.env.ACCESS_TOKEN_SECRET;
 
@@ -14,46 +14,48 @@ const jwtSecret = new TextEncoder().encode(secret);
 const JWT_ISSUER = "scholarly-api";
 const JWT_AUDIENCE = "scholarly-client";
 
+export type UserRole = "ADMIN" | "INSTRUCTOR" | "STUDENT";
+
 export interface AuthenticatedRequest extends Request {
   user?: {
     id: string;
-    role: string;
+    role: UserRole;
   };
 }
 
+// Authentication Middleware
 export const authenticate = async (
   req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
-) => {
+): Promise<void> => {
   try {
-    // Require HTTPS in production
-    if (
-      process.env.NODE_ENV === "production" &&
-      !req.secure
-    ) {
-      return res.status(403).json({
+    if (process.env.NODE_ENV === "production" && !req.secure) {
+      res.status(403).json({
         success: false,
         message: "HTTPS connection is required",
       });
+      return;
     }
 
     const authHeader = req.headers.authorization;
 
     if (!authHeader?.startsWith("Bearer ")) {
-      return res.status(401).json({
+      res.status(401).json({
         success: false,
         message: "Access token is required",
       });
+      return;
     }
 
     const token = authHeader.slice(7).trim();
 
     if (!token) {
-      return res.status(401).json({
+      res.status(401).json({
         success: false,
         message: "Invalid access token",
       });
+      return;
     }
 
     const { payload } = await jwtVerify(token, jwtSecret, {
@@ -64,13 +66,13 @@ export const authenticate = async (
 
     if (
       typeof payload.sub !== "string" ||
-      payload.tokenType !== "access" ||
-      typeof payload.role !== "string"
+      payload.tokenType !== "access"
     ) {
-      return res.status(401).json({
+      res.status(401).json({
         success: false,
         message: "Invalid access token payload",
       });
+      return;
     }
 
     const user = await prisma.user.findUnique({
@@ -83,22 +85,53 @@ export const authenticate = async (
     });
 
     if (!user || !user.isActive) {
-      return res.status(401).json({
+      res.status(401).json({
         success: false,
         message: "User not found or inactive",
       });
+      return;
     }
 
     req.user = {
       id: user.id,
-      role: user.role,
+      role: user.role as UserRole,
     };
 
-    return next();
+    next();
   } catch {
-    return res.status(401).json({
+    res.status(401).json({
       success: false,
       message: "Invalid or expired access token",
     });
   }
+};
+
+// SCH-20: Authentication guard
+export const requireAuth = authenticate;
+
+// SCH-20: Role-based authorization
+export const requireRole = (...allowedRoles: UserRole[]) => {
+  return (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction,
+  ): void => {
+    if (!req.user) {
+      res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+      return;
+    }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      res.status(403).json({
+        success: false,
+        message: "You do not have permission to access this resource",
+      });
+      return;
+    }
+
+    next();
+  };
 };

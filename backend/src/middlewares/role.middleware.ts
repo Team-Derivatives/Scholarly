@@ -1,6 +1,6 @@
 import type { NextFunction, Response } from "express";
 import httpStatus from "http-status";
-import { AppError } from "../app/utils/AppError.js";
+import { AppError } from "../utils/AppError.js";
 import type { AuthenticatedRequest } from "../modules/auth/auth.middleware.js";
 
 export const authorize = (...allowedRoles: string[]) => {
