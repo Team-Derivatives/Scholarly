@@ -1,4 +1,3 @@
-
 import { betterAuth } from "better-auth";
 import { emailOTP } from "better-auth/plugins";
 import { prismaAdapter } from "better-auth/adapters/prisma";
@@ -33,7 +32,7 @@ export const auth = betterAuth({
   }),
 
   trustedOrigins: [
-    process.env.FRONTEND_URL || "http://localhost:3000",
+    process.env.FRONTEND_URL || "http://localhost:5000",
   ],
 
   emailAndPassword: {
@@ -45,6 +44,14 @@ export const auth = betterAuth({
       hash: async (password) => hash(password, 12),
       verify: async ({ password, hash: hashedPassword }) =>
         compare(password, hashedPassword),
+    },
+  },
+
+  // Google OAuth
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     },
   },
 
@@ -65,7 +72,6 @@ export const auth = betterAuth({
         }
 
         if (type === "email-verification") {
-          // Registration এবং Resend OTP
           await sendOtpEmail(email, otp);
         }
       },

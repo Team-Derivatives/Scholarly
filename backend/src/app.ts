@@ -13,7 +13,7 @@ import { notFound } from "./middlewares/notFound.js";
 // import { AuthRoutes } from "./app/modules/auth/auth.route";
 import categoryRoutes from "./modules/category/category.route.js";
 import authRoutes from "./modules/auth/auth.routes.js";
-import userRoutes from "./modules/user/user.route.js";
+
 import courseRoutes from "./modules/course/course.route.js";
 import curriculumRoutes from "./modules/curriculum/curriculum.route.js";
 import enrollmentRoutes from "./modules/enrollment/enrollment.route.js";
@@ -23,8 +23,12 @@ import uploadRoutes from "./modules/upload/upload.route.js";
 import { ChatRoutes } from "./modules/chat/chat.route";
 import { AIRoutes } from "./modules/ai/ai.route";
 import notificationRoutes from "./modules/notification/notification.route.js";
-
-
+import { auth } from "./lib/better-auth.js";
+import { toNodeHandler } from "better-auth/node";
+import userRoutes from "./modules/users/users.route.js";
+import { AssignmentRoutes } from "./modules/assignment/assignment.route.js";
+import { QuizRoutes } from "./modules/quiz/quiz.route.js";
+import { GradingRoutes } from "./modules/grading/grading.route.js";
 
 
 const app: Application = express();
@@ -56,7 +60,7 @@ app.use(
 		credentials: true,
 	}),
 );
-
+app.all("/auth/*", toNodeHandler(auth));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
@@ -85,7 +89,9 @@ app.use("/api/v1", attendanceRoutes);
 app.use("/api/v1/chat", ChatRoutes);
 app.use("/api/v1/ai", AIRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
-
+app.use("/api/v1/assignments", AssignmentRoutes);
+app.use("/api/v1/quizzes", QuizRoutes);
+app.use("/api/v1/grades", GradingRoutes);
 
 
 

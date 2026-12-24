@@ -1,7 +1,7 @@
 
 import { Router } from "express";
-import { forgotPasswordController, loginController, logoutController, refreshTokenController, registerController, resendOTPController, resetPasswordController, verifyOTPController } from "./auth.controller.js";
-import { authenticate } from "./auth.middleware.js";
+import { forgotPasswordController, getUserSessionsController, loginController, logoutController, refreshTokenController, registerController, resendOTPController, resetPasswordController, revokeUserSessionController, verifyOTPController } from "./auth.controller.js";
+import { authenticate, requireAuth } from "./auth.middleware.js";
 
 
 
@@ -27,5 +27,12 @@ router.post("/reset-password", resetPasswordController);
 
 // Logout
 router.post("/sign-out", authenticate, logoutController);
+router.get("/sessions", requireAuth, getUserSessionsController);
+
+router.delete(
+  "/sessions/:sessionId",
+  requireAuth,
+  revokeUserSessionController,
+);
 
 export default router;
