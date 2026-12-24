@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
-import { prisma } from "../../lib/prisma";
-import { AppError } from "../../utils/AppError";
+import { prisma } from "../../lib/prisma.js";
+import { AppError } from "../../utils/AppError.js";
 
 let token = { value: "", expiresAt: 0 };
 
@@ -79,8 +79,8 @@ export const createCheckoutUrl = async (paymentId: string): Promise<string> => {
       currency: "BDT",
       tran_id: transactionId,
       success_url: `${webhook}/sslcommerz/return`,
-      fail_url: `${webhook}/sslcommerz/return`,
-      cancel_url: `${webhook}/sslcommerz/return`,
+      fail_url: `${webhook}/sslcommerz/fail`,
+      cancel_url: `${webhook}/sslcommerz/cancel`,
       ipn_url: `${webhook}/sslcommerz`,
       cus_name: student.name,
       cus_email: student.email,

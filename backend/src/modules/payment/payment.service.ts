@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import httpStatus from "http-status";
-import { prisma } from "../../lib/prisma";
-import { AppError } from "../../utils/AppError";
+import { prisma } from "../../lib/prisma.js";
+import { AppError } from "../../utils/AppError.js";
 import { bkashRequest } from "./gateway.js";
 
 const completePayment = (transactionId: string) =>
@@ -32,9 +32,21 @@ const completePayment = (transactionId: string) =>
   });
 
 const failPayment = (transactionId: string) =>
-  prisma.payment.updateMany({
-    where: { transactionId, status: "PENDING" },
-    data: { status: "FAILED" },
+  prisma.$transaction(async (tx) => {
+    const payment = await tx.payment.findUnique({
+      where: { transactionId },
+      select: { id: true, orderId: true, status: true },
+    });
+    if (!payment || payment.status !== "PENDING") return;
+
+    await tx.payment.update({
+      where: { id: payment.id },
+      data: { status: "FAILED" },
+    });
+    await tx.order.updateMany({
+      where: { id: payment.orderId, status: "PENDING" },
+      data: { status: "FAILED" },
+    });
   });
 
 const isValidSignature = (body: Record<string, string>) => {
@@ -118,4 +130,4 @@ const handleBkash = async (paymentID: string, status: string) => {
   return true;
 };
 
-export const paymentService = { handleSslcommerz, handleBkash };
+export const paymentService = { handleSslcommerz, handleBkash, failPayment };

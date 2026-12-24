@@ -117,7 +117,7 @@ export interface StudentEnrollment {
   course?: StudentEnrollmentCourse;
 }
 
-export type PaymentGateway = "stripe" | "sslcommerz" | "bkash";
+export type PaymentGateway = "SSLCOMMERZ" | "BKASH";
 
 export interface CreateOrderPayload {
   courseIds: string[];
@@ -126,10 +126,19 @@ export interface CreateOrderPayload {
 }
 
 export interface CreateOrderResponse {
-  id?: string;
-  orderId?: string;
-  checkoutUrl?: string;
-  gatewayUrl?: string;
-  url?: string;
-  status?: string;
+  order: {
+    id: string;
+    status: string;
+    totalAmount: number;
+    currency: string;
+    idempotencyKey: string | null;
+  };
+  payment: {
+    id: string;
+    gateway: string | null;
+    status: string;
+    amount: number;
+  };
+  checkoutUrl: string;
+  idempotentReplay: boolean;
 }

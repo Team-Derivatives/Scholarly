@@ -81,9 +81,10 @@ export function AdminOverviewClient() {
     if (analytics?.recentActivity && analytics.recentActivity.length > 0) {
       return analytics.recentActivity;
     }
-    const notifs = Array.isArray(notificationsQuery.data?.data)
-      ? notificationsQuery.data.data
-      : [];
+    const rawNotifs = notificationsQuery.data?.data;
+    const notifs = Array.isArray(rawNotifs)
+      ? rawNotifs
+      : rawNotifs?.notifications ?? [];
     return notifs.map((n) => ({
       id: n.id,
       title: n.title,

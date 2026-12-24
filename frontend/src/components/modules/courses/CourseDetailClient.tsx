@@ -37,23 +37,42 @@ import type { PaymentGateway, PublicCourseLesson } from "@/types/courses.types";
 import { formatLessonDuration, formatTotalDuration } from "./course.utils";
 import { CourseCoverMedia, InstructorAvatar } from "./PublicCourseCard";
 
+const CHECKOUT_KEY_PREFIX = "scholarly:checkout:key:";
+const CHECKOUT_LAST_STORAGE_KEY = "scholarly:checkout:last";
+
+const getOrCreateCheckoutKey = (
+  courseId: string,
+  gateway: PaymentGateway,
+): string => {
+  const storageKey = `${CHECKOUT_KEY_PREFIX}${courseId}:${gateway}`;
+  try {
+    const existing = window.sessionStorage.getItem(storageKey);
+    if (existing) return existing;
+    const next =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${courseId}-${Date.now()}`;
+    window.sessionStorage.setItem(storageKey, next);
+    return next;
+  } catch {
+    return typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `${courseId}-${Date.now()}`;
+  }
+};
+
 const GATEWAY_OPTIONS: Array<{
   id: PaymentGateway;
   label: string;
   description: string;
 }> = [
   {
-    id: "stripe",
-    label: "Stripe",
-    description: "International debit & credit cards",
-  },
-  {
-    id: "sslcommerz",
+    id: "SSLCOMMERZ",
     label: "SSLCommerz",
     description: "Local cards, net banking & mobile wallets",
   },
   {
-    id: "bkash",
+    id: "BKASH",
     label: "bKash",
     description: "Instant mobile financial service checkout",
   },
@@ -97,7 +116,7 @@ export function CourseDetailClient({ slug }: { slug: string }) {
   >({});
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [selectedGateway, setSelectedGateway] =
-    useState<PaymentGateway>("stripe");
+    useState<PaymentGateway>("SSLCOMMERZ");
   const [previewLesson, setPreviewLesson] =
     useState<PublicCourseLesson | null>(null);
 
@@ -286,10 +305,7 @@ export function CourseDetailClient({ slug }: { slug: string }) {
   };
 
   const handleConfirmCheckout = () => {
-    const idempotencyKey =
-      typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `${course.id}-${Date.now()}`;
+    const idempotencyKey = getOrCreateCheckoutKey(course.id, selectedGateway);
 
     createOrderMutation.mutate(
       {
@@ -300,9 +316,23 @@ export function CourseDetailClient({ slug }: { slug: string }) {
       {
         onSuccess: (res) => {
           setCheckoutOpen(false);
-          const redirectUrl =
-            res.data?.checkoutUrl ?? res.data?.gatewayUrl ?? res.data?.url;
+          const redirectUrl = res.data?.checkoutUrl;
           if (redirectUrl) {
+            try {
+              window.sessionStorage.setItem(
+                CHECKOUT_LAST_STORAGE_KEY,
+                JSON.stringify({
+                  courseId: course.id,
+                  courseSlug: course.slug,
+                  courseTitle: course.title,
+                }),
+              );
+              window.sessionStorage.removeItem(
+                `${CHECKOUT_KEY_PREFIX}${course.id}:${selectedGateway}`,
+              );
+            } catch {
+              // Storage may be unavailable in private browsing contexts.
+            }
             window.location.assign(redirectUrl);
             return;
           }
@@ -691,7 +721,7 @@ export function CourseDetailClient({ slug }: { slug: string }) {
 
               {!isFree && !isEnrolled ? (
                 <p className="text-center text-[12px] font-medium text-muted-foreground">
-                  Stripe &nbsp;·&nbsp; SSLCommerz &nbsp;·&nbsp; bKash
+                  SSLCommerz &nbsp;·&nbsp; bKash
                 </p>
               ) : null}
 
@@ -754,13 +784,28 @@ export function CourseDetailClient({ slug }: { slug: string }) {
               Choose payment gateway
             </DialogTitle>
             <DialogDescription>
-              Complete checkout for{" "}
-              <span className="font-medium text-foreground">
-                {course.title}
-              </span>{" "}
-              ({formatCurrency(course.price)}).
+              Review your order and choose a payment gateway.
             </DialogDescription>
           </DialogHeader>
+
+          <div className="rounded-[10px] border border-border bg-muted/40 p-3.5 text-[13px]">
+            <p className="font-heading font-semibold text-foreground">
+              {course.title}
+            </p>
+            {course.instructor?.name ? (
+              <p className="text-[12px] text-muted-foreground">
+                Instructor: {course.instructor.name}
+              </p>
+            ) : null}
+            <div className="mt-2.5 flex items-center justify-between border-t border-border/70 pt-2">
+              <span className="text-[12px] text-muted-foreground">
+                Billed amount
+              </span>
+              <span className="font-mono text-[14px] font-bold text-foreground tabular-nums">
+                BDT {priceNumber.toFixed(2)}
+              </span>
+            </div>
+          </div>
 
           <div className="flex flex-col gap-2.5 py-2">
             {GATEWAY_OPTIONS.map((gw) => {

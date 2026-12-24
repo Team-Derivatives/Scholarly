@@ -2,8 +2,10 @@
 import httpStatus from "http-status";
 import { AppError } from "../../utils/AppError.js";
 import { prisma } from "../../lib/prisma.js";
-import { submission_status } from "../../../generated/prisma/client.js";
+import { submission_status, notification_type } from "../../../generated/prisma/client.js";
 import type { Prisma } from "../../../generated/prisma/client.js";
+import { LearningGapServices } from "../ai/learningGap.service.js";
+import { NotificationService } from "../notification/notification.service.js";
 
 import type {
 	GradingQueueQueryInput,
@@ -347,9 +349,29 @@ export const GradingService = {
 			throw new AppError(httpStatus.NOT_FOUND, "Grade not found");
 		}
 
-		return prisma.grade.update({
+		const updated = await prisma.grade.update({
 			where: { id: gradeId },
 			data: { isPublished },
 		});
+
+		if (isPublished) {
+			void NotificationService.createNotification({
+				userId: updated.studentId,
+				title: "Grade Published",
+				message: "Your grade has been published.",
+				type: notification_type.GRADE,
+				socketEvent: "grade:published",
+				socketData: { gradeId: updated.id, marksObtained: updated.marksObtained },
+			}).catch((err) =>
+				console.warn("Grading: notification emit skipped:", err instanceof Error ? err.message : err),
+			);
+
+			void LearningGapServices.detectLearningGapsForStudent(updated.studentId).catch(
+				(err) =>
+					console.warn("Grading: gap detection skipped:", err instanceof Error ? err.message : err),
+			);
+		}
+
+		return updated;
 	},
 };

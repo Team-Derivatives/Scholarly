@@ -1,8 +1,10 @@
 import httpStatus from "http-status";
 import { Prisma, type attendance_status } from "../../../generated/prisma/client.js";
+import { notification_type } from "../../../generated/prisma/enums.js";
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../utils/AppError.js";
 import type { CourseActor } from "../course/course.service.js";
+import { NotificationService } from "../notification/notification.service.js";
 import type {
 	CreateAttendanceSessionInput,
 	ListAttendanceSessionsQueryInput,
@@ -107,7 +109,7 @@ const createAttendanceSession = async (
 		status: statusByStudentId.get(studentId) ?? ("ABSENT" as const),
 	}));
 
-	return prisma.$transaction(async (tx) => {
+	const createdSession = await prisma.$transaction(async (tx) => {
 		const session = await tx.attendanceSession.create({
 			data: {
 				courseId,
@@ -147,6 +149,23 @@ const createAttendanceSession = async (
 			},
 		});
 	});
+
+	if (rosterRecords.length > 0) {
+		void Promise.allSettled(
+			rosterRecords.map((r) =>
+				NotificationService.createNotification({
+					userId: r.studentId,
+					title: "Attendance Updated",
+					message: `Your attendance was marked as ${r.status}.`,
+					type: notification_type.COURSE,
+					socketEvent: "attendance:updated",
+					socketData: { courseId, status: r.status, sessionId: createdSession?.id },
+				}),
+			),
+		);
+	}
+
+	return createdSession;
 };
 
 const listCourseAttendanceSessions = async (
@@ -449,7 +468,7 @@ const updateAttendanceRecord = async (
 		false,
 	);
 
-	return prisma.attendanceRecord.update({
+	const updated = await prisma.attendanceRecord.update({
 		where: { id: recordId },
 		data: {
 			status: payload.status,
@@ -461,6 +480,23 @@ const updateAttendanceRecord = async (
 			},
 		},
 	});
+
+	void NotificationService.createNotification({
+		userId: updated.studentId,
+		title: "Attendance Updated",
+		message: `Your attendance was marked as ${payload.status}.`,
+		type: notification_type.COURSE,
+		socketEvent: "attendance:updated",
+		socketData: {
+			courseId: existing.attendanceSession.courseId,
+			status: payload.status,
+			recordId,
+		},
+	}).catch((err) =>
+		console.warn("Attendance: notification emit skipped:", err instanceof Error ? err.message : err),
+	);
+
+	return updated;
 };
 
 const deleteAttendanceSession = async (
