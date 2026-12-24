@@ -15,6 +15,7 @@ import categoryRoutes from "./modules/category/category.route";
 import authRoutes from "./modules/routes/auth.routes";
 import { orderRoutes } from "./modules/orders/order.routes";
 import { paymentRoutes } from "./modules/payment/payment.route";
+import { refundRoutes } from "./modules/refund/refund.route";
 
 
 const app: Application = express();
@@ -67,6 +68,7 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/categories", categoryRoutes);
 app.use("/api/v1/orders", orderRoutes);
 app.use("/api/v1/webhooks", paymentRoutes);
+app.use("/api/v1", refundRoutes);
 
 
 
