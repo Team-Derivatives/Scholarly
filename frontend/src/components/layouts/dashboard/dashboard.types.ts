@@ -7,21 +7,25 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   isActive?: (pathname: string) => boolean;
-  description?: string;
 }
 
-export interface NavGroup {
-  title: string;
-  items: NavItem[];
+export interface RoleDashboardConfig {
+  badge: string;
+  badgeClassName?: string;
+  homeHref: string;
+  primaryNav: NavItem[];
+  secondaryNav?: NavItem[];
 }
 
 export interface DashboardShellProps {
   userRole: UserRole;
-  roleTitle: string;
-  roleBadge?: string;
-  roleBadgeClassName?: string;
-  footerNote?: string;
-  footerSecurityText?: string;
-  navGroups: NavGroup[];
   children: ReactNode;
+}
+
+export interface DashboardHeaderProps {
+  title: string;
+  badge?: string | number;
+  badgeVariant?: "pill" | "solid";
+  actions?: ReactNode;
+  className?: string;
 }

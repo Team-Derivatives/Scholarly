@@ -20,59 +20,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useRegister } from "@/hooks/auth.hooks";
+import { getPasswordStrength } from "@/lib/authUtils";
 import { cn } from "@/lib/utils";
 import { RegisterZodSchema } from "@/validation";
 
 type SignupRole = "STUDENT" | "INSTRUCTOR";
-
-function getPasswordStrength(password: string) {
-  if (!password) {
-    return {
-      score: 0,
-      barClass: "bg-border",
-      textClass: "text-muted-foreground",
-      label: "Use 8+ chars, a number & a symbol",
-    };
-  }
-
-  let score = 0;
-  if (password.length >= 8) score += 1;
-  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1;
-  if (/\d/.test(password)) score += 1;
-  if (/[^A-Za-z0-9]/.test(password)) score += 1;
-  if (score === 0) score = 1;
-
-  if (score === 1) {
-    return {
-      score,
-      barClass: "bg-destructive",
-      textClass: "text-destructive",
-      label: "Weak · Use at least 8 characters",
-    };
-  }
-  if (score === 2) {
-    return {
-      score,
-      barClass: "bg-amber-500",
-      textClass: "text-amber-600 dark:text-amber-400",
-      label: "Fair · Add a number or symbol",
-    };
-  }
-  if (score === 3) {
-    return {
-      score,
-      barClass: "bg-primary",
-      textClass: "text-primary",
-      label: "Good · Add a symbol for a strong password",
-    };
-  }
-  return {
-    score,
-    barClass: "bg-success",
-    textClass: "text-success",
-    label: "Strong · 8+ chars, number & symbol",
-  };
-}
 
 const ROLE_OPTIONS: Array<{
   value: SignupRole;

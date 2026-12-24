@@ -27,10 +27,41 @@ import {
   decodeJwtPayload,
   resolvePostAuthUrl,
   syncClientAuthCookie,
+  syncClientRefreshToken,
 } from "@/lib/authUtils";
+import type { UserRole } from "@/types/auth.types";
 import { LoginZodSchema } from "@/validation";
 
 const FOURTEEN_DAYS_SECONDS = 14 * 24 * 60 * 60;
+
+const DEMO_ACCOUNTS: Array<{
+  role: UserRole;
+  label: string;
+  email: string;
+  password: string;
+}> = [
+  {
+    role: "STUDENT",
+    label: "Student",
+    email: process.env.NEXT_PUBLIC_DEMO_STUDENT_EMAIL || "student@scholarly.dev",
+    password: process.env.NEXT_PUBLIC_DEMO_STUDENT_PASSWORD || "Student@12345",
+  },
+  {
+    role: "INSTRUCTOR",
+    label: "Instructor",
+    email:
+      process.env.NEXT_PUBLIC_DEMO_INSTRUCTOR_EMAIL ||
+      "instructor@scholarly.dev",
+    password:
+      process.env.NEXT_PUBLIC_DEMO_INSTRUCTOR_PASSWORD || "Instructor@12345",
+  },
+  {
+    role: "ADMIN",
+    label: "Admin",
+    email: process.env.NEXT_PUBLIC_DEMO_ADMIN_EMAIL || "admin@scholarly.dev",
+    password: process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD || "Admin@12345",
+  },
+];
 
 function LoginFormInner() {
   const router = useRouter();
@@ -43,10 +74,85 @@ function LoginFormInner() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  const [pendingRole, setPendingRole] = useState<UserRole | null>(null);
 
   useEffect(() => {
     setPreset("login");
   }, [setPreset]);
+
+  const submitCredentials = (
+    email: string,
+    password: string,
+    options?: { useRedirect?: boolean; demoRole?: UserRole },
+  ) => {
+    if (options?.demoRole) {
+      setPendingRole(options.demoRole);
+    }
+    login(
+      { email: email.trim(), password },
+      {
+        onSuccess: async (res) => {
+          toast.success("Login Successful", {
+            description: "Welcome back to Scholarly.",
+          });
+
+          const token = res?.data?.accessToken;
+          if (token) {
+            syncClientAuthCookie(
+              token,
+              rememberMe ? FOURTEEN_DAYS_SECONDS : 86400,
+            );
+          }
+          if (res?.data?.refreshToken) {
+            syncClientRefreshToken(res.data.refreshToken);
+          }
+
+          if (res?.data?.user) {
+            queryClient.setQueryData(["user"], {
+              success: true,
+              message: res.message,
+              data: res.data.user,
+            });
+          }
+
+          let tokenRole =
+            decodeJwtPayload(token)?.role || res?.data?.user?.role;
+          try {
+            const meRes = await getMe();
+            queryClient.setQueryData(["user"], meRes);
+            if (meRes?.data?.role) tokenRole = meRes.data.role;
+          } catch {
+            // Fall back to token/response role if /users/me fails transiently
+            queryClient.invalidateQueries({ queryKey: ["user"] });
+          }
+
+          const targetUrl = resolvePostAuthUrl({
+            accessToken: token,
+            userRole: tokenRole,
+            redirectUrl: options?.useRedirect ? redirectUrl : null,
+          });
+          router.replace(targetUrl);
+          router.refresh();
+        },
+        onError: (err: unknown) => {
+          const apiErr = err as {
+            message?: string;
+            data?: { message?: string; error?: { message?: string } };
+          };
+          toast.error("Authentication Failed", {
+            description:
+              apiErr?.data?.error?.message ||
+              apiErr?.data?.message ||
+              apiErr?.message ||
+              "Invalid credentials.",
+          });
+        },
+        onSettled: () => {
+          setPendingRole(null);
+        },
+      },
+    );
+  };
 
   const form = useForm({
     defaultValues: {
@@ -57,58 +163,18 @@ function LoginFormInner() {
       onSubmit: LoginZodSchema,
     },
     onSubmit: ({ value }) => {
-      login(
-        { email: value.email.trim(), password: value.password },
-        {
-          onSuccess: async (res) => {
-            toast.success("Login Successful", {
-              description: "Welcome back to Scholarly.",
-            });
-
-            const token = res?.data?.accessToken;
-            if (token) {
-              syncClientAuthCookie(
-                token,
-                rememberMe ? FOURTEEN_DAYS_SECONDS : 86400,
-              );
-            }
-
-            let tokenRole =
-              decodeJwtPayload(token)?.role || res?.data?.user?.role;
-            try {
-              const meRes = await getMe();
-              queryClient.setQueryData(["user"], meRes);
-              if (meRes?.data?.role) tokenRole = meRes.data.role;
-            } catch {
-              // Fall back to token/response role if /users/me fails transiently
-            }
-            queryClient.invalidateQueries({ queryKey: ["user"] });
-
-            const targetUrl = resolvePostAuthUrl({
-              accessToken: token,
-              userRole: tokenRole,
-              redirectUrl,
-            });
-            router.push(targetUrl);
-            router.refresh();
-          },
-          onError: (err: unknown) => {
-            const apiErr = err as {
-              message?: string;
-              data?: { message?: string; error?: { message?: string } };
-            };
-            toast.error("Authentication Failed", {
-              description:
-                apiErr?.data?.error?.message ||
-                apiErr?.data?.message ||
-                apiErr?.message ||
-                "Invalid credentials.",
-            });
-          },
-        },
-      );
+      submitCredentials(value.email, value.password, { useRedirect: true });
     },
   });
+
+  const handleDemoLogin = (account: (typeof DEMO_ACCOUNTS)[number]) => {
+    form.setFieldValue("email", account.email);
+    form.setFieldValue("password", account.password);
+    submitCredentials(account.email, account.password, {
+      useRedirect: false,
+      demoRole: account.role,
+    });
+  };
 
   const handleOAuthNotice = (provider: "Google" | "GitHub") => {
     toast.info(`${provider} sign-in coming soon`, {
@@ -178,12 +244,22 @@ function LoginFormInner() {
                     >
                       Password
                     </FieldLabel>
-                    <Link
-                      href="/forgot-password"
-                      className="text-[12px] font-medium text-primary hover:underline"
-                    >
-                      Forgot password?
-                    </Link>
+                    <form.Subscribe selector={(state) => state.values.email}>
+                      {(emailValue) => {
+                        const trimmed = emailValue.trim();
+                        const href = trimmed
+                          ? `/forgot-password?email=${encodeURIComponent(trimmed)}`
+                          : "/forgot-password";
+                        return (
+                          <Link
+                            href={href}
+                            className="text-[12px] font-medium text-primary hover:underline"
+                          >
+                            Forgot password?
+                          </Link>
+                        );
+                      }}
+                    </form.Subscribe>
                   </div>
                   <div className="relative">
                     <Input
@@ -236,9 +312,36 @@ function LoginFormInner() {
           disabled={isPending}
           className="mt-[22px] flex h-[46px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-primary font-heading text-[14px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isPending ? <Spinner>Signing in...</Spinner> : "Log In →"}
+          {isPending && !pendingRole ? (
+            <Spinner>Signing in...</Spinner>
+          ) : (
+            "Log In →"
+          )}
         </button>
       </form>
+
+      {/* One-tap demo login buttons for seeded accounts */}
+      <div className="mt-4 rounded-[10px] border border-border bg-muted/40 p-3">
+        <p className="font-mono text-[10.5px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+          Quick Demo Login
+        </p>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {DEMO_ACCOUNTS.map((account) => {
+            const isActiveDemo = isPending && pendingRole === account.role;
+            return (
+              <button
+                key={account.role}
+                type="button"
+                disabled={isPending}
+                onClick={() => handleDemoLogin(account)}
+                className="flex h-9 cursor-pointer items-center justify-center rounded-[8px] border border-border bg-card px-2 text-[12.5px] font-semibold text-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isActiveDemo ? <Spinner className="size-3.5" /> : account.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <div className="mt-5 flex items-center gap-3">
         <span className="h-px flex-1 bg-border" />

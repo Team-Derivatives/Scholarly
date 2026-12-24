@@ -23,6 +23,8 @@ model User {
   name          String    @db.VarChar(150)
   email         String    @unique @db.VarChar(255)
   image         String?   @db.VarChar(500)
+  headline      String?   @db.VarChar(255)
+  bio           String?   @db.Text
   role          user_role @default(STUDENT)
   isActive      Boolean   @default(true)
   emailVerified Boolean   @default(false)

@@ -2,10 +2,12 @@ import { type FetchOptions, ofetch } from "ofetch";
 import {
   clearClientAuthCookie,
   getClientAuthToken,
+  getClientRefreshToken,
   syncClientAuthCookie,
+  syncClientRefreshToken,
 } from "./authUtils";
 
-const getBaseUrl = (): string => {
+export const getApiBaseUrl = (): string => {
   const envUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
 
   if (typeof window !== "undefined") {
@@ -32,7 +34,7 @@ const getBaseUrl = (): string => {
 };
 
 const rawApiClient = ofetch.create({
-  baseURL: getBaseUrl(),
+  baseURL: getApiBaseUrl(),
   credentials: "include",
   onRequest({ options }) {
     const token = getClientAuthToken();
@@ -46,18 +48,47 @@ const rawApiClient = ofetch.create({
   },
 });
 
+const SKIP_REFRESH_AUTH_PATHS = new Set([
+  "/auth/sign-in/email",
+  "/auth/sign-up/email",
+  "/auth/verify-email-otp",
+  "/auth/google",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/refresh-token",
+  "/auth/sign-out",
+]);
+
+export function shouldAttemptRefresh(request: string): boolean {
+  const path = (request.startsWith("/") ? request : `/${request}`).split("?")[0];
+  return !SKIP_REFRESH_AUTH_PATHS.has(path);
+}
+
 let refreshPromise: Promise<string | null> | null = null;
 
-async function tryRefreshAccessToken(): Promise<string | null> {
+export async function tryRefreshAccessToken(): Promise<string | null> {
   if (!refreshPromise) {
-    refreshPromise = rawApiClient<{ data?: { accessToken?: string } }>(
-      "/auth/refresh-token",
-      { method: "POST" },
-    )
+    const currentRefreshToken = getClientRefreshToken();
+    if (!currentRefreshToken) {
+      clearClientAuthCookie();
+      return null;
+    }
+
+    refreshPromise = ofetch<{
+      data?: { accessToken?: string; refreshToken?: string };
+    }>("/auth/refresh-token", {
+      baseURL: getApiBaseUrl(),
+      credentials: "include",
+      method: "POST",
+      body: { refreshToken: currentRefreshToken },
+    })
       .then((res) => {
         const nextToken = res?.data?.accessToken;
         if (nextToken) {
           syncClientAuthCookie(nextToken);
+          if (res?.data?.refreshToken) {
+            syncClientRefreshToken(res.data.refreshToken);
+          }
           return nextToken;
         }
         clearClientAuthCookie();
@@ -88,7 +119,7 @@ async function apiClient<T = unknown>(
     if (
       status === 401 &&
       typeof window !== "undefined" &&
-      !request.startsWith("/auth/")
+      shouldAttemptRefresh(request)
     ) {
       const newToken = await tryRefreshAccessToken();
       if (newToken) {

@@ -1,4 +1,5 @@
 import apiClient from "@/lib/apiClient";
+import { getClientRefreshToken } from "@/lib/authUtils";
 import type {
   AuthSessionData,
   ForgotPasswordPayload,
@@ -47,8 +48,10 @@ export const signInWithEmail = async (
 };
 
 export const signOut = async (): Promise<ApiResponse<null>> => {
+  const token = getClientRefreshToken();
   return apiClient("/auth/sign-out", {
     method: "POST",
+    body: token ? { refreshToken: token } : undefined,
   });
 };
 
