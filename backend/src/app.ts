@@ -11,6 +11,10 @@ import { globalErrorHandler } from "./middlewares/globalErrorHandler.js";
 import { notFound } from "./middlewares/notFound.js";
 // import { requestContextMiddleware } from "./app/middlewares/requestContext";
 // import { AuthRoutes } from "./app/modules/auth/auth.route";
+import categoryRoutes from "./modules/category/category.route";
+import authRoutes from "./modules/routes/auth.routes";
+import { orderRoutes } from "./modules/orders/order.routes";
+import { paymentRoutes } from "./modules/payment/payment.route";
 import categoryRoutes from "./modules/category/category.route.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 
@@ -80,6 +84,9 @@ app.get("/", async (req: Request, res: Response) => {
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/categories", categoryRoutes);
+app.use("/api/v1/orders", orderRoutes);
+app.use("/api/v1/webhooks", paymentRoutes);
+
 app.use("/api/v1/courses", courseRoutes);
 app.use("/api/v1", curriculumRoutes);
 app.use("/api/v1/uploads", uploadRoutes);
