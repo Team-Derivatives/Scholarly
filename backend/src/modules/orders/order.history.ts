@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
-import { prisma } from "../../app/lib/prisma.js";
-import { AppError } from "../../app/utils/AppError.js";
+import { prisma } from "../../lib/prisma.js";
+import { AppError } from "../../utils/AppError.js";
 
 const include = {
   items: { include: { course: true } },

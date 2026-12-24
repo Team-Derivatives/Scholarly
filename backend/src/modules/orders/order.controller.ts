@@ -1,7 +1,7 @@
 import type { NextFunction, Response } from "express";
 import httpStatus from "http-status";
 import { z } from "zod";
-import { sendResponse } from "../../app/utils/sendResponse.js";
+import { sendResponse } from "../../utils/sendResponse.js";
 import type { AuthenticatedRequest } from "../auth/auth.middleware.js";
 import { getMyOrders, getOrder } from "./order.history.js";
 import { createOrderSchema } from "./order.validation.js";

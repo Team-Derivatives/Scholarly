@@ -13,7 +13,6 @@
     "prisma:migrate": "prisma migrate dev",
     "test": "vitest run",
     "test:watch": "vitest"
-
   },
   "keywords": [],
   "author": "",
