@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { user_role } from "../../../generated/prisma/enums";
-import { checkAuth } from "../../middlewares/checkAuth";
-import { validateRequest } from "../../middlewares/validateRequest";
-import { AIController } from "./ai.controller";
+import { user_role } from "../../../generated/prisma/enums.js";
+import { checkAuth } from "../../middlewares/checkAuth.js";
+import { validateRequest } from "../../middlewares/validateRequest.js";
+import { AIController } from "./ai.controller.js";
 import {
   CreateAIEvaluationZodSchema,
   CreateAIGenerationZodSchema,
@@ -11,7 +11,7 @@ import {
   ReviewAIEvaluationZodSchema,
   UpdateLearningGapZodSchema,
   UpdateRecommendationStatusZodSchema,
-} from "./ai.validation";
+} from "./ai.validation.js";
 
 const router = Router();
 

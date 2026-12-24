@@ -2,7 +2,7 @@ import { Embeddings, type EmbeddingsParams } from "@langchain/core/embeddings";
 import type { BaseLanguageModelInput } from "@langchain/core/language_models/base";
 import { RunnableLambda } from "@langchain/core/runnables";
 import { ChatOpenAI } from "@langchain/openai";
-import config from "../config";
+import config from "../config/index.js";
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 

@@ -1,9 +1,9 @@
 import httpStatus from "http-status";
-import { prisma } from "../../lib/prisma";
-import { AppError } from "../../utils/AppError";
+import { prisma } from "../../lib/prisma.js";
+import { AppError } from "../../utils/AppError.js";
 import { createCheckoutUrl } from "../payment/gateway.js";
 import type { CheckoutResult, CreateOrderInput } from "./order.interface.js";
-import { Prisma } from "@/generated/prisma/client.js";
+import { Prisma } from "../../../generated/prisma/client.js";
 
 const DEFAULT_CURRENCY = "BDT";
 

@@ -2,7 +2,7 @@ import z from "zod";
 import {
   ai_evaluation_status,
   ai_generation_type,
-} from "../../../generated/prisma/enums";
+} from "../../../generated/prisma/enums.js";
 
 export const AiUuidParamZodSchema = z.uuid("Id Must Be A Valid UUID");
 

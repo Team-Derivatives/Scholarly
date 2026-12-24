@@ -1,15 +1,15 @@
 import { StringOutputParser } from "@langchain/core/output_parsers";
 import { ChatPromptTemplate } from "@langchain/core/prompts";
 import httpStatus from "http-status";
-import { ai_generation_type, user_role } from "../../../generated/prisma/enums";
-import { chatModel, chatModelName } from "../../lib/llm";
-import { prisma } from "../../lib/prisma";
-import { AppError } from "../../utils/AppError";
+import { ai_generation_type, user_role } from "../../../generated/prisma/enums.js";
+import { chatModel, chatModelName } from "../../lib/llm.js";
+import { prisma } from "../../lib/prisma.js";
+import { AppError } from "../../utils/AppError.js";
 import type {
   IAuthUser,
   ICreateAIGenerationPayload,
   IListAIGenerationsQuery,
-} from "./ai.interface";
+} from "./ai.interface.js";
 
 const SYSTEM_INSTRUCTION_BY_TYPE: Record<ai_generation_type, string> = {
   [ai_generation_type.SUMMARY]:

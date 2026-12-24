@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { checkAuth } from "../../middlewares/checkAuth";
+import { checkAuth } from "../../middlewares/checkAuth.js";
 import { createOrderController } from "./order.controller.js";
 
 const router = Router();

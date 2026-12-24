@@ -5,16 +5,16 @@ import {
   ai_evaluation_status,
   notification_type,
   user_role,
-} from "../../../generated/prisma/enums";
-import { chatModel, chatModelName } from "../../lib/llm";
-import { prisma } from "../../lib/prisma";
-import { AppError } from "../../utils/AppError";
+} from "../../../generated/prisma/enums.js";
+import { chatModel, chatModelName } from "../../lib/llm.js";
+import { prisma } from "../../lib/prisma.js";
+import { AppError } from "../../utils/AppError.js";
 import type {
   IAuthUser,
   ICreateAIEvaluationPayload,
   IListAIEvaluationsQuery,
   IReviewAIEvaluationPayload,
-} from "./ai.interface";
+} from "./ai.interface.js";
 
 const modelNameValue = chatModelName ? chatModelName.slice(0, 100) : null;
 

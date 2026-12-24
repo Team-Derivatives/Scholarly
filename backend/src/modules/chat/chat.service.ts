@@ -5,19 +5,19 @@ import {
   MessagesPlaceholder,
 } from "@langchain/core/prompts";
 import httpStatus from "http-status";
-import { chatModel, openRouterChatModel } from "../../lib/llm";
-import { prisma } from "../../lib/prisma";
-import { redis } from "../../lib/redis";
-import { vectorStore } from "../../lib/vectorStore";
-import { AppError } from "../../utils/AppError";
+import { chatModel, openRouterChatModel } from "../../lib/llm.js";
+import { prisma } from "../../lib/prisma.js";
+import { redis } from "../../lib/redis.js";
+import { vectorStore } from "../../lib/vectorStore.js";
+import { AppError } from "../../utils/AppError.js";
 import type {
   IChatResponse,
   ICreateChatSessionPayload,
   IListChatMessagesQuery,
   IListChatSessionsQuery,
   ISendChatMessagePayload,
-} from "./chat.interface";
-import { CHAT_SYSTEM_PROMPT, CONDENSE_QUESTION_PROMPT } from "./chat.prompt";
+} from "./chat.interface.js";
+import { CHAT_SYSTEM_PROMPT, CONDENSE_QUESTION_PROMPT } from "./chat.prompt.js";
 
 const TOP_K_LESSONS = 4;
 const MAX_HISTORY_MESSAGE = 10;

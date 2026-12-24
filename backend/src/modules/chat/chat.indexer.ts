@@ -1,6 +1,6 @@
 import { Document } from "@langchain/core/documents";
-import { prisma } from "../../lib/prisma";
-import { vectorStore } from "../../lib/vectorStore";
+import { prisma } from "../../lib/prisma.js";
+import { vectorStore } from "../../lib/vectorStore.js";
 
 const INDEX_BATCH_SIZE = 20;
 

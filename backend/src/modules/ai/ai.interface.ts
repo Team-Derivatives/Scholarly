@@ -2,7 +2,7 @@ import type {
   ai_evaluation_status,
   ai_generation_type,
   user_role,
-} from "../../../generated/prisma/enums";
+} from "../../../generated/prisma/enums.js";
 
 export interface IAuthUser {
   id: string;

@@ -1,11 +1,11 @@
 import type { Request, Response } from "express";
 import httpStatus from "http-status";
-import type { user_role } from "../../../generated/prisma/enums";
-import { AppError } from "../../utils/AppError";
-import { catchAsync } from "../../utils/catchAsync";
-import { sendResponse } from "../../utils/sendResponse";
-import { ChatServices } from "./chat.service";
-import { UuidParamZodSchema } from "./chat.validation";
+import type { user_role } from "../../../generated/prisma/enums.js";
+import { AppError } from "../../utils/AppError.js";
+import { catchAsync } from "../../utils/catchAsync.js";
+import { sendResponse } from "../../utils/sendResponse.js";
+import { ChatServices } from "./chat.service.js";
+import { UuidParamZodSchema } from "./chat.validation.js";
 
 type TAuthenticatedRequest = Request & {
   user?: {
