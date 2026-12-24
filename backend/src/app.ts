@@ -9,10 +9,8 @@ import config from "./config/index.js";
 // import { getBkashIdToken } from "./app/lib/bkash";
 import { globalErrorHandler } from "./middlewares/globalErrorHandler.js";
 import { notFound } from "./middlewares/notFound.js";
-// import { requestContextMiddleware } from "./app/middlewares/requestContext";
-// import { AuthRoutes } from "./app/modules/auth/auth.route";
-import categoryRoutes from "./modules/category/category.route";
-import authRoutes from "./modules/routes/auth.routes";
+
+
 import { orderRoutes } from "./modules/orders/order.routes";
 import { paymentRoutes } from "./modules/payment/payment.route";
 import categoryRoutes from "./modules/category/category.route.js";
@@ -64,7 +62,7 @@ app.use(
 		credentials: true,
 	}),
 );
-app.all("/auth/*", toNodeHandler(auth));
+app.all("/auth/{*splat}", toNodeHandler(auth));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
@@ -78,8 +76,6 @@ app.get("/", async (req: Request, res: Response) => {
 	});
 });
 
-
-// app.use("/api/v1/auth", AuthRoutes);
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);

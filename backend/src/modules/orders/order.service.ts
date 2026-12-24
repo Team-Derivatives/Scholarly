@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
-import { prisma } from "../../app/lib/prisma.js";
-import { AppError } from "../../app/utils/AppError.js";
+import { prisma } from "../../lib/prisma";
+import { AppError } from "../../utils/AppError";
 import { createCheckoutUrl } from "../payment/gateway.js";
 import type { CheckoutResult, CreateOrderInput } from "./order.interface.js";
 import { Prisma } from "@/generated/prisma/client.js";

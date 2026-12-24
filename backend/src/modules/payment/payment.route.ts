@@ -1,5 +1,5 @@
 import express, { Router } from "express";
-import { catchAsync } from "../../app/utils/catchAsync.js";
+import { catchAsync } from "../../utils/catchAsync";
 import { paymentService } from "./payment.service.js";
 
 const router = Router();
