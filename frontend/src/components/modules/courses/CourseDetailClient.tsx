@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { LessonVideoPlayer } from "@/components/common";
 import { Button } from "@/components/ui/button";
@@ -100,9 +100,16 @@ function CourseDetailSkeleton() {
   );
 }
 
-export function CourseDetailClient({ slug }: { slug: string }) {
+export function CourseDetailClient({
+  slug,
+  autoOpenCheckout = false,
+}: {
+  slug: string;
+  autoOpenCheckout?: boolean;
+}) {
   const router = useRouter();
-  const { isAuthenticated, role } = useAuth();
+  const { isAuthenticated, isLoading: authLoading, role } = useAuth();
+  const autoCheckoutHandledRef = useRef(false);
 
   const courseQuery = usePublicCourse(slug);
   const enrollmentsQuery = useMyEnrollments(
@@ -169,6 +176,50 @@ export function CourseDetailClient({ slug }: { slug: string }) {
         (enrollment.status === "ACTIVE" || enrollment.status === "COMPLETED"),
     );
   }, [course, enrollmentsQuery.data]);
+
+  useEffect(() => {
+    if (
+      !autoOpenCheckout ||
+      autoCheckoutHandledRef.current ||
+      authLoading ||
+      !course ||
+      !isAuthenticated
+    ) {
+      return;
+    }
+    if (role === "STUDENT" && enrollmentsQuery.isLoading) {
+      return;
+    }
+
+    autoCheckoutHandledRef.current = true;
+    router.replace(`/courses/${course.slug}`, { scroll: false });
+
+    if (role !== "STUDENT") {
+      toast.info("Student Account Required", {
+        description:
+          "Switch to a student account to enroll in or purchase courses.",
+      });
+      return;
+    }
+    if (isEnrolled) {
+      toast.info("Already Enrolled", {
+        description: "You already have access to this course.",
+      });
+      return;
+    }
+    if (Number(course.price ?? 0) > 0) {
+      setCheckoutOpen(true);
+    }
+  }, [
+    autoOpenCheckout,
+    authLoading,
+    course,
+    enrollmentsQuery.isLoading,
+    isAuthenticated,
+    isEnrolled,
+    role,
+    router,
+  ]);
 
   const toggleModule = (moduleId: string, isFirst: boolean) => {
     setExpandedModules((prev) => {
@@ -285,9 +336,10 @@ export function CourseDetailClient({ slug }: { slug: string }) {
 
   const handlePrimaryAction = () => {
     if (!isAuthenticated) {
-      router.push(
-        `/login?redirect=${encodeURIComponent(`/courses/${course.slug}`)}`,
-      );
+      const targetPath = isFree
+        ? `/courses/${course.slug}`
+        : `/courses/${course.slug}?checkout=1`;
+      router.push(`/login?redirect=${encodeURIComponent(targetPath)}`);
       return;
     }
     if (role !== "STUDENT") {

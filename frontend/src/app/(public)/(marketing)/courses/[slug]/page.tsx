@@ -16,9 +16,16 @@ export const metadata: Metadata = {
 
 export default async function CourseDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ checkout?: string }>;
 }) {
-  const { slug } = await params;
-  return <CourseDetailClient slug={slug} />;
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  return (
+    <CourseDetailClient
+      slug={slug}
+      autoOpenCheckout={query.checkout === "1"}
+    />
+  );
 }

@@ -82,7 +82,7 @@ function LoginFormInner() {
   const submitCredentials = (
     email: string,
     password: string,
-    options?: { useRedirect?: boolean; demoRole?: UserRole },
+    options?: { demoRole?: UserRole },
   ) => {
     if (options?.demoRole) {
       setPendingRole(options.demoRole);
@@ -128,7 +128,7 @@ function LoginFormInner() {
           const targetUrl = resolvePostAuthUrl({
             accessToken: token,
             userRole: tokenRole,
-            redirectUrl: options?.useRedirect ? redirectUrl : null,
+            redirectUrl,
           });
           router.replace(targetUrl);
           router.refresh();
@@ -162,7 +162,7 @@ function LoginFormInner() {
       onSubmit: LoginZodSchema,
     },
     onSubmit: ({ value }) => {
-      submitCredentials(value.email, value.password, { useRedirect: true });
+      submitCredentials(value.email, value.password);
     },
   });
 
@@ -170,7 +170,6 @@ function LoginFormInner() {
     form.setFieldValue("email", account.email);
     form.setFieldValue("password", account.password);
     submitCredentials(account.email, account.password, {
-      useRedirect: false,
       demoRole: account.role,
     });
   };
