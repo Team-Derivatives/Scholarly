@@ -1,5 +1,3 @@
-
-
 //C:\Users\DELL\OneDrive\Desktop\Bismillah-Team-Derivatives\Scholarly\backend\src\app.ts
 import { toNodeHandler } from "better-auth/node";
 import cookieParser from "cookie-parser";
@@ -18,6 +16,7 @@ import { notFound } from "./middlewares/notFound.js";
 // import { getBkashIdToken } from "./app/lib/bkash";
 
 import { AIRoutes } from "./modules/ai/ai.route.js";
+import analyticsRoutes from "./modules/analytics/analytics.route.js";
 import { AssignmentRoutes } from "./modules/assignment/assignment.route.js";
 import attendanceRoutes from "./modules/attendance/attendance.route.js";
 import authRoutes from "./modules/auth/auth.routes.js";
@@ -35,12 +34,6 @@ import progressRoutes from "./modules/progress/progress.route.js";
 import { QuizRoutes } from "./modules/quiz/quiz.route.js";
 import { refundRoutes } from "./modules/refund/refund.route.js";
 import uploadRoutes from "./modules/upload/upload.route.js";
-import { ChatRoutes } from "./modules/chat/chat.route";
-import { AIRoutes } from "./modules/ai/ai.route";
-import notificationRoutes from "./modules/notification/notification.route.js";
-import analyticsRoutes from "./modules/analytics/analytics.route.js";
-
-
 import userRoutes from "./modules/users/users.route.js";
 
 const app: Application = express();
@@ -122,7 +115,6 @@ app.use("/api/v1/ai/chat", aiRateLimiter, ChatRoutes);
 app.use("/api/v1/ai", aiRateLimiter, AIRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/analytics", analyticsRoutes);
-
 
 app.use("/api/v1/assignments", AssignmentRoutes);
 app.use("/api/v1/quizzes", QuizRoutes);
