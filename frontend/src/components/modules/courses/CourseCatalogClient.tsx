@@ -40,10 +40,10 @@ const TIER_OPTIONS: Array<{ value: PriceTierFilter; label: string }> = [
 
 const RANGE_LABELS: Record<PriceRangePreset, string> = {
   any: "Any price",
-  "0-25": "$0 – $25",
-  "0-50": "$0 – $50",
-  "0-100": "$0 – $100",
-  "100+": "$100+",
+  "0-3000": "৳0 – ৳3,000",
+  "0-6000": "৳0 – ৳6,000",
+  "0-12000": "৳0 – ৳12,000",
+  "12000+": "৳12,000+",
 };
 
 const SORT_LABELS: Record<CourseSortOption, string> = {
@@ -60,10 +60,10 @@ function parseTier(raw: string | null): PriceTierFilter {
 
 function parseRange(raw: string | null): PriceRangePreset {
   if (
-    raw === "0-25" ||
-    raw === "0-50" ||
-    raw === "0-100" ||
-    raw === "100+"
+    raw === "0-3000" ||
+    raw === "0-6000" ||
+    raw === "0-12000" ||
+    raw === "12000+"
   ) {
     return raw;
   }
@@ -316,7 +316,7 @@ export function CourseCatalogClient() {
                 className="h-[40px] min-w-[126px] rounded-[10px] border-border bg-card px-3 font-mono text-[12px] font-medium text-foreground"
               >
                 <SelectValue>
-                  {urlTier === "free" ? "$0" : RANGE_LABELS[urlRange]}
+                  {urlTier === "free" ? "৳0" : RANGE_LABELS[urlRange]}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent align="end">

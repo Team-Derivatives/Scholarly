@@ -152,7 +152,7 @@ export function CreateCourseDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="course-price">Price (USD)</Label>
+              <Label htmlFor="course-price">Price (BDT)</Label>
               <Input
                 id="course-price"
                 type="number"

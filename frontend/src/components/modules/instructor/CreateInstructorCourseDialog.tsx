@@ -166,13 +166,13 @@ export function CreateInstructorCourseDialog({
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="inst-course-price">Price (USD)</Label>
+                <Label htmlFor="inst-course-price">Price (BDT)</Label>
                 <button
                   type="button"
                   onClick={() => setPrice("0")}
                   className="cursor-pointer rounded-full bg-primary/10 px-2 py-0.5 text-[10.5px] font-semibold text-primary hover:bg-primary/15"
                 >
-                  Set Free ($0)
+                  Set Free (৳0)
                 </button>
               </div>
               <Input

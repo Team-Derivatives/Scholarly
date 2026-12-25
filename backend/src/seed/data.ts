@@ -318,7 +318,7 @@ const YT_VIDEOS = [
 	"https://youtu.be/fqMOX6JJhGo",
 ];
 
-// Price buckets span: free (0), 0-25 (19, 22, 24), 0-50 (39, 45, 49, 49.99), 0-100 (69, 79, 95), 100+ (120, 149, 199)
+// BDT prices (~125 BDT/USD) spanning: free (0), 0-3000, 0-6000, 0-12000, 12000+
 export const seedCourses: SeedCourseSpec[] = [
 	{
 		key: "fullStack",
@@ -395,7 +395,7 @@ export const seedCourses: SeedCourseSpec[] = [
 			"Build resilient services with idempotent APIs, Redis caching, retries, and production tracing.",
 		thumbnail:
 			"https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&h=450&fit=crop",
-		price: 49.99,
+		price: 6249,
 		status: "PUBLISHED",
 		instructorKey: "instructor",
 		categoryKey: "systems",
@@ -459,7 +459,7 @@ export const seedCourses: SeedCourseSpec[] = [
 			"Draft course covering embeddings, chunking strategies, evaluation harnesses, and grounded tutor chat.",
 		thumbnail:
 			"https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=450&fit=crop",
-		price: 29,
+		price: 3625,
 		status: "DRAFT",
 		instructorKey: "instructor",
 		categoryKey: "ai",
@@ -500,7 +500,7 @@ export const seedCourses: SeedCourseSpec[] = [
 			"Eliminate waterfalls, tune Core Web Vitals, stream RSC payloads, and optimize image delivery.",
 		thumbnail:
 			"https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&h=450&fit=crop",
-		price: 79,
+		price: 9875,
 		status: "PUBLISHED",
 		instructorKey: "instructor",
 		categoryKey: "web",
@@ -563,7 +563,7 @@ export const seedCourses: SeedCourseSpec[] = [
 			"Master EXPLAIN ANALYZE, B-tree/GIN/HNSW indexes, MVCC locking, and zero-downtime migrations.",
 		thumbnail:
 			"https://images.unsplash.com/photo-1544383835-bda2bc66a55d?w=800&h=450&fit=crop",
-		price: 120,
+		price: 15000,
 		status: "PUBLISHED",
 		instructorKey: "instructor",
 		categoryKey: "systems",
@@ -626,7 +626,7 @@ export const seedCourses: SeedCourseSpec[] = [
 			"Archived workshop preserved for reference covering Express 4 middleware and callback patterns.",
 		thumbnail:
 			"https://images.unsplash.com/photo-1516116216624-53e697fedbea?w=800&h=450&fit=crop",
-		price: 19,
+		price: 2375,
 		status: "ARCHIVED",
 		instructorKey: "instructor",
 		categoryKey: "web",
@@ -659,7 +659,7 @@ export const seedCourses: SeedCourseSpec[] = [
 			"Containerize multi-service apps, configure Helm charts, probes, HPA autoscaling, and ingress TLS.",
 		thumbnail:
 			"https://images.unsplash.com/photo-1605745341112-85968b19335b?w=800&h=450&fit=crop",
-		price: 95,
+		price: 11875,
 		status: "PUBLISHED",
 		instructorKey: "instFarhan",
 		categoryKey: "cloud",
@@ -765,7 +765,7 @@ export const seedCourses: SeedCourseSpec[] = [
 			"Provision VPCs, RDS Postgres, ECS clusters, and IAM policies reproducibly as code.",
 		thumbnail:
 			"https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=800&h=450&fit=crop",
-		price: 149,
+		price: 18625,
 		status: "PUBLISHED",
 		instructorKey: "instFarhan",
 		categoryKey: "cloud",
@@ -808,7 +808,7 @@ export const seedCourses: SeedCourseSpec[] = [
 			"Tool calling, structured outputs, guardrails, streaming UX, and cost tracking for real apps.",
 		thumbnail:
 			"https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=800&h=450&fit=crop",
-		price: 199,
+		price: 24875,
 		status: "PUBLISHED",
 		instructorKey: "instSadia",
 		categoryKey: "ai",
@@ -864,7 +864,7 @@ export const seedCourses: SeedCourseSpec[] = [
 			"Build tested ETL scripts, validate data contracts, and orchestrate batch ingestion pipelines.",
 		thumbnail:
 			"https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&h=450&fit=crop",
-		price: 39,
+		price: 4875,
 		status: "PUBLISHED",
 		instructorKey: "instSadia",
 		categoryKey: "data",
@@ -907,7 +907,7 @@ export const seedCourses: SeedCourseSpec[] = [
 			"Learn CTEs, window functions, cohort retention queries, and KPI reporting from scratch.",
 		thumbnail:
 			"https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&h=450&fit=crop",
-		price: 24,
+		price: 3000,
 		status: "PUBLISHED",
 		instructorKey: "instSadia",
 		categoryKey: "data",
@@ -950,7 +950,7 @@ export const seedCourses: SeedCourseSpec[] = [
 			"Build accessible token palettes, component APIs, dark mode polarity, and living documentation.",
 		thumbnail:
 			"https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?w=800&h=450&fit=crop",
-		price: 69,
+		price: 8625,
 		status: "PUBLISHED",
 		instructorKey: "instImran",
 		categoryKey: "design",
@@ -1036,7 +1036,7 @@ export const seedCourses: SeedCourseSpec[] = [
 			"Draft course on federated subgraphs, persisted queries, and N+1 dataloader caching.",
 		thumbnail:
 			"https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&h=450&fit=crop",
-		price: 45,
+		price: 5625,
 		status: "DRAFT",
 		instructorKey: "instFarhan",
 		categoryKey: "systems",
@@ -1069,7 +1069,7 @@ export const seedCourses: SeedCourseSpec[] = [
 			"Write fast, user-focused component and integration tests without brittle snapshot noise.",
 		thumbnail:
 			"https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&h=450&fit=crop",
-		price: 22,
+		price: 2750,
 		status: "PUBLISHED",
 		instructorKey: "instImran",
 		categoryKey: "web",
@@ -1310,7 +1310,7 @@ export interface SeedOrderSpec {
 	createdAt: Date;
 }
 
-// Paid totals grow month over month so Admin MoM deltas are positive (prev month ~149, current month ~368+)
+// Paid totals (BDT, ~125 BDT/USD) grow month over month so Admin MoM deltas are positive (prev month ~21,750, current month ~59,750)
 export const seedOrders: SeedOrderSpec[] = [
 	{
 		key: "01",
@@ -1478,7 +1478,7 @@ export const seedRefunds = [
 	{
 		key: "refund-01",
 		orderKey: "05",
-		amount: 69,
+		amount: 8625,
 		reason: "Student switched to a different track within 7 days.",
 		status: "SUCCESS" as const,
 		refundedAt: monthsAgo(2, 7),
@@ -1486,7 +1486,7 @@ export const seedRefunds = [
 	{
 		key: "refund-02",
 		orderKey: "03",
-		amount: 15,
+		amount: 1875,
 		reason: "Goodwill partial refund for promotional bundle adjustment.",
 		status: "SUCCESS" as const,
 		refundedAt: monthsAgo(1, 19),
@@ -1494,7 +1494,7 @@ export const seedRefunds = [
 	{
 		key: "refund-03",
 		orderKey: "09",
-		amount: 45,
+		amount: 5625,
 		reason: "Requested partial credit after duplicate coupon issue.",
 		status: "PENDING" as const,
 		refundedAt: null,
@@ -1502,7 +1502,7 @@ export const seedRefunds = [
 	{
 		key: "refund-04",
 		orderKey: "04",
-		amount: 20,
+		amount: 2500,
 		reason: "Card issuer declined reversal attempt; awaiting retry.",
 		status: "FAILED" as const,
 		refundedAt: null,
@@ -2606,7 +2606,7 @@ export const seedCertificates = [
 
 export const seedNotifications = [
 	// Admin (4)
-	{ key: "n-01", userKey: "admin", type: "PAYMENT" as const, title: "Pending Refund Request", message: "Arif Mahmud requested a partial refund of 45 on order #09.", isRead: false, daysAgo: 1 },
+	{ key: "n-01", userKey: "admin", type: "PAYMENT" as const, title: "Pending Refund Request", message: "Arif Mahmud requested a partial refund of ৳5,625 on order #09.", isRead: false, daysAgo: 1 },
 	{ key: "n-02", userKey: "admin", type: "AI" as const, title: "AI Evaluations Awaiting Review", message: "4 new AI-suggested evaluations are queued for instructor approval.", isRead: false, daysAgo: 2 },
 	{ key: "n-03", userKey: "admin", type: "SYSTEM" as const, title: "New User Sign-ups", message: "3 new accounts registered this week; 1 is awaiting email verification.", isRead: true, daysAgo: 4 },
 	{ key: "n-04", userKey: "admin", type: "COURSE" as const, title: "Course Updated", message: "Next.js Performance Mastery was updated with a new Suspense lab.", isRead: true, daysAgo: 6 },

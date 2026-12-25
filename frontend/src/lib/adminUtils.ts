@@ -3,25 +3,16 @@ import { useEffect, useState } from "react";
 
 export function formatCurrency(
   value: number | string | undefined | null,
-  options?: { decimals?: number; currency?: "USD" | "BDT" },
+  options?: { decimals?: number; currency?: "BDT" },
 ): string {
-  const currency = options?.currency ?? "USD";
   const num = Number(value ?? 0);
-  if (!Number.isFinite(num)) return currency === "BDT" ? "৳0" : "$0";
+  if (!Number.isFinite(num)) return "৳0";
   const decimals = options?.decimals ?? (num % 1 === 0 ? 0 : 2);
-  if (currency === "BDT") {
-    const formatted = new Intl.NumberFormat("en-US", {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-    }).format(Math.abs(num));
-    return `${num < 0 ? "-" : ""}৳${formatted}`;
-  }
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
+  const formatted = new Intl.NumberFormat("en-US", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
-  }).format(num);
+  }).format(Math.abs(num));
+  return `${num < 0 ? "-" : ""}৳${formatted}`;
 }
 
 export function formatShortOrderId(id: string, orderCode?: string): string {
