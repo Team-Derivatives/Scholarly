@@ -33,7 +33,7 @@ export const ForgotPasswordSchema = z.object({
 
 export const ResetPasswordSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address"),
-  token: z.string().trim().min(1, "Reset token or OTP is required"),
+  otp: z.string().trim().min(1, "Reset OTP is required"),
   newPassword: z
     .string()
     .min(8, "New password must be at least 8 characters")

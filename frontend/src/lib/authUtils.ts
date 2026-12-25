@@ -146,12 +146,26 @@ export function resolvePostAuthUrl(options: {
     }
   }
 
+  const hasUnsafeChars =
+    cleanRedirect.includes("\\") || /[\u0000-\u001F\u007F]/.test(cleanRedirect);
   const isSafeRelative =
+    !hasUnsafeChars &&
     cleanRedirect.startsWith("/") &&
     !cleanRedirect.startsWith("//") &&
     !AUTH_ROUTES.some((route) => cleanRedirect.startsWith(route));
 
   if (!isSafeRelative) return defaultDashboard;
+
+  try {
+    if (
+      new URL(cleanRedirect, "https://scholarly.local").origin !==
+      "https://scholarly.local"
+    ) {
+      return defaultDashboard;
+    }
+  } catch {
+    return defaultDashboard;
+  }
 
   const normalizedRole = role?.toUpperCase();
   if (normalizedRole === "STUDENT") {

@@ -168,7 +168,7 @@ export const deleteUserController = catchAsync(
 
     return res.status(httpStatus.OK).json({
       success: true,
-      message: "User deleted successfully",
+      message: "User deactivated and sessions revoked successfully",
       data: user,
     });
   },

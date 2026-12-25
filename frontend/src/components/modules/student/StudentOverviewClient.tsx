@@ -43,8 +43,8 @@ function getMasteryBarClass(score: number): string {
 
 function buildLessonHref(courseId: string, lessonId?: string | null): string {
   return lessonId
-    ? `/student/courses/${courseId}/learn?lessonId=${encodeURIComponent(lessonId)}`
-    : `/student/courses/${courseId}/learn`;
+    ? `/student/courses/${courseId}?lessonId=${encodeURIComponent(lessonId)}`
+    : `/student/courses/${courseId}`;
 }
 
 export function StudentOverviewClient() {
@@ -470,7 +470,7 @@ export function StudentOverviewClient() {
                         </div>
                         <div className="flex justify-end">
                           <Link
-                            href={`/student/courses/${course.courseId}/learn`}
+                            href={`/student/courses/${course.courseId}`}
                             className="inline-flex items-center gap-1 text-[12px] font-semibold text-primary hover:underline"
                           >
                             <span>

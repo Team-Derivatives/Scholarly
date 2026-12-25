@@ -5,6 +5,7 @@ import {
   forgotPassword,
   getMe,
   getSessions,
+  resendVerificationOtp,
   resetPassword,
   revokeSession,
   signInWithEmail,
@@ -99,6 +100,26 @@ export const useVerifyEmailOtp = () => {
     onError: (error) => {
       toast.error("Verification Failed", {
         description: getApiErrorMessage(error, "Invalid or expired OTP."),
+      });
+    },
+  });
+};
+
+export const useResendEmailOtp = () => {
+  return useMutation({
+    mutationFn: (payload: { email: string }) => resendVerificationOtp(payload),
+    onSuccess: (res) => {
+      toast.success("Verification Code Sent", {
+        description:
+          res.message || "Check your email for a new 6-digit code.",
+      });
+    },
+    onError: (error) => {
+      toast.error("Resend Failed", {
+        description: getApiErrorMessage(
+          error,
+          "Could not resend verification code.",
+        ),
       });
     },
   });

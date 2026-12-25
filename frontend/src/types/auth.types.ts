@@ -63,7 +63,7 @@ export interface ForgotPasswordPayload {
 
 export interface ResetPasswordPayload {
   email: string;
-  token: string;
+  otp: string;
   newPassword: string;
 }
 
