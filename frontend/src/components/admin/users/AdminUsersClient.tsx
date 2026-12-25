@@ -10,7 +10,9 @@ import {
   Shield,
   Users as UsersIcon,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import Image from "next/image";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { DashboardHeader } from "@/components/layouts/dashboard";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import {
@@ -81,13 +83,60 @@ function getAvatarTint(role: UserRole): string {
 }
 
 export function AdminUsersClient() {
-  const [searchInput, setSearchInput] = useState("");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [searchInput, setSearchInput] = useState(
+    () => searchParams.get("search") ?? "",
+  );
   const debouncedSearch = useDebouncedValue(searchInput, 300);
-  const [roleFilter, setRoleFilter] = useState<"ALL" | UserRole>("ALL");
-  const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [roleFilter, setRoleFilter] = useState<"ALL" | UserRole>(() => {
+    const raw = searchParams.get("role");
+    return raw === "STUDENT" || raw === "INSTRUCTOR" || raw === "ADMIN"
+      ? raw
+      : "ALL";
+  });
+  const [statusFilter, setStatusFilter] = useState<
+    "ALL" | "ACTIVE" | "INACTIVE"
+  >(() => {
+    const raw = searchParams.get("status");
+    return raw === "ACTIVE" || raw === "INACTIVE" ? raw : "ALL";
+  });
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">(() =>
+    searchParams.get("sort") === "desc" ? "desc" : "asc",
+  );
+  const [page, setPage] = useState(() => {
+    const parsed = Number(searchParams.get("page"));
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+  });
+  const [limit, setLimit] = useState(() => {
+    const parsed = Number(searchParams.get("limit"));
+    return [10, 20, 50].includes(parsed) ? parsed : 10;
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (roleFilter !== "ALL") params.set("role", roleFilter);
+    if (statusFilter !== "ALL") params.set("status", statusFilter);
+    if (sortOrder !== "asc") params.set("sort", sortOrder);
+    if (page > 1) params.set("page", String(page));
+    if (limit !== 10) params.set("limit", String(limit));
+    const qs = params.toString();
+    const current = window.location.search.replace(/^\?/, "");
+    if (qs !== current) {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    }
+  }, [
+    debouncedSearch,
+    roleFilter,
+    statusFilter,
+    sortOrder,
+    page,
+    limit,
+    pathname,
+    router,
+  ]);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -414,10 +463,12 @@ export function AdminUsersClient() {
                         className="flex items-center gap-3 text-left hover:underline"
                       >
                         {user.image ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                          <Image
                             src={user.image}
                             alt={user.name}
+                            width={32}
+                            height={32}
+                            unoptimized
                             className="size-8 shrink-0 rounded-full object-cover"
                           />
                         ) : (

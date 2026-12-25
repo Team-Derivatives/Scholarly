@@ -1,6 +1,7 @@
 "use client";
 
 import { FileText, Film, Upload, X } from "lucide-react";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { useRef } from "react";
 import { toast } from "sonner";
@@ -85,10 +86,12 @@ export function CloudinaryUploader({
           <div className="flex items-center gap-4">
             <div className="relative size-16 shrink-0 overflow-hidden rounded-full border border-border bg-accent">
               {activePreview ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <Image
                   src={activePreview}
                   alt={fallbackName || "Avatar preview"}
+                  width={64}
+                  height={64}
+                  unoptimized
                   className={cn(
                     "size-full object-cover transition-opacity",
                     isUploading && "opacity-75",
@@ -185,10 +188,12 @@ export function CloudinaryUploader({
         {activePreview ? (
           <div className="relative">
             {resourceType === "image" ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={activePreview}
                 alt={fileName || label}
+                width={640}
+                height={176}
+                unoptimized
                 className={cn(
                   "h-44 w-full object-cover transition-opacity",
                   isUploading && "opacity-70",

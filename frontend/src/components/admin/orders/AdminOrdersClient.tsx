@@ -8,8 +8,8 @@ import {
   Receipt,
   Search,
 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { DashboardHeader } from "@/components/layouts/dashboard";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import {
@@ -51,7 +51,20 @@ const STATUS_OPTIONS: Array<"ALL" | OrderStatus> = [
   "CANCELLED",
 ];
 
-const GATEWAY_OPTIONS = ["ALL", "Stripe", "SSLCommerz", "bKash"] as const;
+const GATEWAY_OPTIONS = [
+  "ALL",
+  "SSLCommerz",
+  "bKash",
+  "Stripe",
+  "Nagad",
+] as const;
+
+function canRefundOrder(order: AdminOrder): boolean {
+  return (
+    order.status === "PAID" &&
+    Boolean(order.payments?.some((p) => p.status === "SUCCESS"))
+  );
+}
 
 function getOrderStatusClass(status: string): string {
   const upper = status.toUpperCase();
@@ -72,16 +85,57 @@ function formatStatusLabel(status: string): string {
 }
 
 export function AdminOrdersClient() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(
+    () => searchParams.get("search") ?? "",
+  );
   const debouncedSearch = useDebouncedValue(searchInput, 300);
-  const [statusFilter, setStatusFilter] = useState<"ALL" | OrderStatus>("ALL");
-  const [gatewayFilter, setGatewayFilter] = useState<string>("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | OrderStatus>(() => {
+    const raw = searchParams.get("status");
+    return raw && STATUS_OPTIONS.includes(raw as OrderStatus)
+      ? (raw as OrderStatus)
+      : "ALL";
+  });
+  const [gatewayFilter, setGatewayFilter] = useState<string>(
+    () => searchParams.get("gateway") || "ALL",
+  );
   const [refundsOnly, setRefundsOnly] = useState(
     () => searchParams.get("refunds") === "true",
   );
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [page, setPage] = useState(() => {
+    const parsed = Number(searchParams.get("page"));
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+  });
+  const [limit, setLimit] = useState(() => {
+    const parsed = Number(searchParams.get("limit"));
+    return [10, 20, 50].includes(parsed) ? parsed : 10;
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (statusFilter !== "ALL") params.set("status", statusFilter);
+    if (gatewayFilter !== "ALL") params.set("gateway", gatewayFilter);
+    if (refundsOnly) params.set("refunds", "true");
+    if (page > 1) params.set("page", String(page));
+    if (limit !== 10) params.set("limit", String(limit));
+    const qs = params.toString();
+    const current = window.location.search.replace(/^\?/, "");
+    if (qs !== current) {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    }
+  }, [
+    debouncedSearch,
+    statusFilter,
+    gatewayFilter,
+    refundsOnly,
+    page,
+    limit,
+    pathname,
+    router,
+  ]);
 
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [receiptOrderId, setReceiptOrderId] = useState<string | null>(null);
@@ -192,7 +246,7 @@ export function AdminOrdersClient() {
               />
             </div>
 
-            {selectedOrder && selectedOrder.status !== "REFUNDED" ? (
+            {selectedOrder && canRefundOrder(selectedOrder) ? (
               <IssueRefundPopover order={selectedOrder} />
             ) : (
               <Button
@@ -314,8 +368,10 @@ export function AdminOrdersClient() {
         </div>
 
         <p className="text-[12px] text-muted-foreground tabular-nums">
-          {formatCurrency(summary.gmv)} {refundsOnly ? "total" : "GMV"} ·{" "}
-          {formatCurrency(summary.refunded)} refunded · {summary.pending} pending
+          {formatCurrency(summary.gmv, { currency: "BDT" })}{" "}
+          {refundsOnly ? "total" : "GMV"} ·{" "}
+          {formatCurrency(summary.refunded, { currency: "BDT" })} refunded ·{" "}
+          {summary.pending} pending
         </p>
       </div>
 
@@ -382,7 +438,7 @@ export function AdminOrdersClient() {
                       {ref.payment?.gateway || "—"}
                     </td>
                     <td className="px-2 font-mono text-[12.5px] font-semibold text-foreground tabular-nums">
-                      {formatCurrency(ref.amount, { decimals: 2 })}
+                      {formatCurrency(ref.amount, { currency: "BDT", decimals: 2 })}
                     </td>
                     <td className="px-2">
                       <span
@@ -477,7 +533,7 @@ export function AdminOrdersClient() {
                     <td className="px-2 text-muted-foreground">{gateway}</td>
 
                     <td className="px-2 font-mono text-[12.5px] font-semibold text-foreground tabular-nums">
-                      {formatCurrency(order.totalAmount, { decimals: 2 })}
+                      {formatCurrency(order.totalAmount, { currency: "BDT", decimals: 2 })}
                     </td>
 
                     <td className="px-2">
@@ -496,14 +552,8 @@ export function AdminOrdersClient() {
                         <span className="text-[12px] text-muted-foreground">
                           Enrollment cancelled
                         </span>
-                      ) : order.status === "PAID" ||
-                        order.status === "PENDING" ? (
-                        <IssueRefundPopover
-                          order={order}
-                          variant={
-                            order.status === "PENDING" ? "review" : "default"
-                          }
-                        />
+                      ) : canRefundOrder(order) ? (
+                        <IssueRefundPopover order={order} />
                       ) : (
                         <span className="text-[12px] text-muted-foreground">
                           —

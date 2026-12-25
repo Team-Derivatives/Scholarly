@@ -88,7 +88,7 @@ function AssignmentCard({
   const [fileUrl, setFileUrl] = useState(submission?.fileUrl ?? "");
 
   const fileUpload = useCloudinaryUpload({
-    folder: "lesson-files",
+    folder: "assignment-submissions",
     resourceType: "raw",
     maxSizeBytes: MAX_ATTACHMENT_BYTES,
     onSuccess: (url) => {

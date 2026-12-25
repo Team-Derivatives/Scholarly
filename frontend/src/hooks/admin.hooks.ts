@@ -11,6 +11,7 @@ import {
   getAiEvaluations,
   getCategories,
   getCourseDetails,
+  getMyOrders,
   getNotifications,
   getOrderById,
   getOrders,
@@ -42,6 +43,7 @@ import type {
   CreateCoursePayload,
   CreateRefundPayload,
   InviteUserPayload,
+  MyOrdersQueryParams,
   ReviewAiEvaluationPayload,
   UpdateCategoryPayload,
   UpdateCoursePayload,
@@ -625,6 +627,14 @@ export const useAdminOrders = (
     queryKey: ["admin", "orders", params],
     queryFn: () => getOrders(params),
     enabled,
+    retry: false,
+  });
+};
+
+export const useMyOrders = (params?: MyOrdersQueryParams) => {
+  return useQuery({
+    queryKey: ["student", "orders", params],
+    queryFn: () => getMyOrders(params),
     retry: false,
   });
 };

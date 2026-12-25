@@ -16,6 +16,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Logo from "@/asset/svg/Logo";
@@ -172,6 +173,12 @@ const ROLE_DASHBOARD_CONFIG: Record<UserRole, RoleDashboardConfig> = {
         isActive: (path) => path.startsWith("/student/certificates"),
       },
       {
+        label: "Orders",
+        href: "/student/orders",
+        icon: CreditCard,
+        isActive: (path) => path.startsWith("/student/orders"),
+      },
+      {
         label: "AI Insights",
         href: "/student/insights",
         icon: Sparkles,
@@ -279,10 +286,12 @@ export function DashboardSidebar({
         <DropdownMenu>
           <DropdownMenuTrigger className="flex w-full items-center gap-[10px] rounded-[10px] border border-border bg-card p-[9px] text-left transition-colors outline-none hover:border-primary/40 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30">
             {user?.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={user.image}
                 alt={user.name || config.badge}
+                width={30}
+                height={30}
+                unoptimized
                 className="size-[30px] shrink-0 rounded-full object-cover"
               />
             ) : (

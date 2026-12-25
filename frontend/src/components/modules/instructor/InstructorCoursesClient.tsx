@@ -1,6 +1,7 @@
 "use client";
 
 import { BookOpen, Plus, Search } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AdminPagination } from "@/components/admin/AdminPagination";
@@ -62,10 +63,12 @@ function CourseThumbnailCell({ course }: { course: InstructorCourse }) {
   return (
     <div className="flex h-[34px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-border bg-[#09090b] font-mono text-[10px] font-bold text-[#99f6e4]">
       {showImage ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Image
           src={course.thumbnail as string}
           alt={course.title}
+          width={52}
+          height={34}
+          unoptimized
           onError={() => setFailedSrc(course.thumbnail ?? null)}
           className="h-full w-full object-cover"
         />

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AuthProvider } from "./authProvider";
 import GoogleProvider from "./googleProvider";
 import QueryProvider from "./queryProvider";
+import { SocketProvider } from "./socketProvider";
 import { ThemeProvider } from "./themeProvider";
 
 const Providers = ({ children }: { children: ReactNode }) => {
@@ -11,7 +12,9 @@ const Providers = ({ children }: { children: ReactNode }) => {
     <ThemeProvider>
       <QueryProvider>
         <GoogleProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            <SocketProvider>{children}</SocketProvider>
+          </AuthProvider>
         </GoogleProvider>
       </QueryProvider>
     </ThemeProvider>

@@ -1,4 +1,4 @@
-import type { Prisma } from "../../../generated/prisma/client";
+import type { Prisma } from "../../../generated/prisma/client.js";
 import httpStatus from "http-status";
 import { prisma } from "../../lib/prisma.js";
 import { emitToUser } from "../../lib/socket.js";

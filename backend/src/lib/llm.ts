@@ -1,8 +1,10 @@
 import { Embeddings, type EmbeddingsParams } from "@langchain/core/embeddings";
 import type { BaseLanguageModelInput } from "@langchain/core/language_models/base";
+import type { AIMessageChunk } from "@langchain/core/messages";
+import type { RunnableConfig } from "@langchain/core/runnables";
 import { RunnableLambda } from "@langchain/core/runnables";
 import { ChatOpenAI } from "@langchain/openai";
-import config from "../config";
+import config from "../config/index.js";
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 
@@ -11,8 +13,7 @@ const fallbackChatModels = (config.openrouter_fallback_chat_models ?? "")
   .map((model) => model.trim())
   .filter(Boolean);
 
-// Note: Check config/index.ts spelling (`opernrouter_chat_model`)
-export const chatModelName = config.opernrouter_chat_model;
+export const chatModelName = config.openrouter_chat_model;
 
 const candidateModels = [chatModelName, ...fallbackChatModels].filter(
   (model, index, list): model is string => Boolean(model) && list.indexOf(model) === index,
@@ -36,29 +37,77 @@ const createChatClient = (model: string) =>
 
 export const openRouterChatModel = createChatClient(chatModelName);
 
+const getClientForModel = (model: string) =>
+  model === chatModelName ? openRouterChatModel : createChatClient(model);
+
+export const invokeChatWithMeta = async (
+  input: BaseLanguageModelInput,
+  options?: RunnableConfig,
+): Promise<{ message: AIMessageChunk; modelName: string }> => {
+  let lastError: unknown;
+
+  for (const model of candidateModels) {
+    try {
+      const message = await getClientForModel(model).invoke(input, options);
+      return { message, modelName: model };
+    } catch (error) {
+      lastError = error;
+      console.warn(
+        `Chat model "${model}" failed, trying next fallback:`,
+        error instanceof Error ? error.message : error,
+      );
+    }
+  }
+
+  throw lastError instanceof TypeError
+    ? new Error(`OpenRouter returned no completion: ${lastError.message}`)
+    : lastError ?? new Error("All configured OpenRouter chat models failed");
+};
+
+const chunkToText = (chunk: AIMessageChunk): string => {
+  if (typeof chunk.content === "string") return chunk.content;
+  if (Array.isArray(chunk.content)) {
+    return chunk.content
+      .map((part) => (typeof part === "string" ? part : "text" in part && typeof part.text === "string" ? part.text : ""))
+      .join("");
+  }
+  return "";
+};
+
+export async function* streamChatWithFallback(
+  input: BaseLanguageModelInput,
+  options?: RunnableConfig,
+): AsyncGenerator<string> {
+  let lastError: unknown;
+
+  for (const model of candidateModels) {
+    let emittedAny = false;
+    try {
+      const stream = await getClientForModel(model).stream(input, options);
+      for await (const chunk of stream) {
+        const text = chunkToText(chunk);
+        if (!text) continue;
+        emittedAny = true;
+        yield text;
+      }
+      return;
+    } catch (error) {
+      if (emittedAny) throw error;
+      lastError = error;
+      console.warn(
+        `Chat stream model "${model}" failed before first token, trying next fallback:`,
+        error instanceof Error ? error.message : error,
+      );
+    }
+  }
+
+  throw lastError ?? new Error("All configured OpenRouter chat models failed");
+}
+
 export const chatModel = RunnableLambda.from(
   async (input: BaseLanguageModelInput, options) => {
-    let lastError: unknown;
-
-    for (const model of candidateModels) {
-      try {
-        const client =
-          model === chatModelName
-            ? openRouterChatModel
-            : createChatClient(model);
-        return await client.invoke(input, options);
-      } catch (error) {
-        lastError = error;
-        console.warn(
-          `Chat model "${model}" failed, trying next fallback:`,
-          error instanceof Error ? error.message : error,
-        );
-      }
-    }
-
-    throw lastError instanceof TypeError
-      ? new Error(`OpenRouter returned no completion: ${lastError.message}`)
-      : lastError ?? new Error("All configured OpenRouter chat models failed");
+    const { message } = await invokeChatWithMeta(input, options);
+    return message;
   },
 );
 

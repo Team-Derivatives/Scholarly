@@ -1,6 +1,7 @@
 
 import type { NextFunction, Request, Response } from "express";
-import { Prisma } from "../../../generated/prisma/client.js";
+
+import httpStatus from "http-status";
 
 import {
   register,
@@ -12,10 +13,18 @@ import {
   logout,
   getSession,
   refreshTokens,
+  getUserSessions,
+  revokeUserSession,
 } from "./auth.service.js";
 
 import type { AuthenticatedRequest } from "./auth.middleware.js";
 
+import { AppError } from "../../utils/AppError.js";
+import { catchAsync } from "../../utils/catchAsync.js";
+import { sendResponse } from "../../utils/sendResponse.js";
+import { prisma } from "../../lib/prisma.js";
+
+// Convert Express headers to Web Headers
 const getRequestHeaders = (req: Request): Headers => {
   const headers = new Headers();
 
@@ -42,13 +51,13 @@ export const registerController = async (
       getRequestHeaders(req),
     );
 
-    return res.status(201).json({
+    return res.status(httpStatus.CREATED).json({
       success: true,
       message: "Registration successful. Please verify your email.",
       data: result,
     });
   } catch (error) {
-    return res.status(400).json({
+    return res.status(httpStatus.BAD_REQUEST).json({
       success: false,
       message:
         error instanceof Error ? error.message : "Registration failed",
@@ -70,13 +79,13 @@ export const verifyOTPController = async (
       getRequestHeaders(req),
     );
 
-    return res.status(200).json({
+    return res.status(httpStatus.OK).json({
       success: true,
       message: "Email verified successfully",
       data: result,
     });
   } catch (error) {
-    return res.status(400).json({
+    return res.status(httpStatus.BAD_REQUEST).json({
       success: false,
       message:
         error instanceof Error
@@ -99,13 +108,13 @@ export const resendOTPController = async (
       getRequestHeaders(req),
     );
 
-    return res.status(200).json({
+    return res.status(httpStatus.OK).json({
       success: true,
       message: "Verification OTP sent successfully",
       data: result,
     });
   } catch (error) {
-    return res.status(400).json({
+    return res.status(httpStatus.BAD_REQUEST).json({
       success: false,
       message:
         error instanceof Error
@@ -128,33 +137,24 @@ export const loginController = async (
     );
 
     const setCookies = result.headers?.getSetCookie?.();
+
     if (setCookies && setCookies.length > 0) {
       res.setHeader("Set-Cookie", setCookies);
     } else {
       const singleCookie = result.headers?.get("set-cookie");
+
       if (singleCookie) {
         res.setHeader("Set-Cookie", singleCookie);
       }
     }
 
-    return res.status(200).json({
+    return res.status(httpStatus.OK).json({
       success: true,
       message: "Login successful",
       data: result.response,
     });
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError ||
-      error instanceof Prisma.PrismaClientInitializationError ||
-      error instanceof Prisma.PrismaClientUnknownRequestError
-    ) {
-      return next(error);
-    }
-    return res.status(401).json({
-      success: false,
-      message:
-        error instanceof Error ? error.message : "Login failed",
-    });
+    return next(error);
   }
 };
 
@@ -170,7 +170,7 @@ export const refreshTokenController = async (
       typeof refreshToken !== "string" ||
       !refreshToken.trim()
     ) {
-      return res.status(400).json({
+      return res.status(httpStatus.BAD_REQUEST).json({
         success: false,
         message: "Refresh token is required",
       });
@@ -178,13 +178,13 @@ export const refreshTokenController = async (
 
     const tokens = await refreshTokens(refreshToken);
 
-    return res.status(200).json({
+    return res.status(httpStatus.OK).json({
       success: true,
       message: "Token refreshed successfully",
       data: tokens,
     });
   } catch {
-    return res.status(401).json({
+    return res.status(httpStatus.UNAUTHORIZED).json({
       success: false,
       message: "Invalid or expired refresh token",
     });
@@ -204,13 +204,13 @@ export const forgotPasswordController = async (
       getRequestHeaders(req),
     );
 
-    return res.status(200).json({
+    return res.status(httpStatus.OK).json({
       success: true,
       message: "Password reset OTP request processed",
       data: result,
     });
   } catch (error) {
-    return res.status(400).json({
+    return res.status(httpStatus.BAD_REQUEST).json({
       success: false,
       message:
         error instanceof Error
@@ -235,13 +235,13 @@ export const resetPasswordController = async (
       getRequestHeaders(req),
     );
 
-    return res.status(200).json({
+    return res.status(httpStatus.OK).json({
       success: true,
       message: "Password reset successfully",
       data: result,
     });
   } catch (error) {
-    return res.status(400).json({
+    return res.status(httpStatus.BAD_REQUEST).json({
       success: false,
       message:
         error instanceof Error
@@ -251,7 +251,7 @@ export const resetPasswordController = async (
   }
 };
 
-
+// 8. Logout
 export const logoutController = async (
   req: Request,
   res: Response,
@@ -267,12 +267,12 @@ export const logoutController = async (
 
     res.clearCookie("better-auth.session_token");
 
-    return res.status(200).json({
+    return res.status(httpStatus.OK).json({
       success: true,
       message: "Logout successful",
     });
   } catch (error) {
-    return res.status(400).json({
+    return res.status(httpStatus.BAD_REQUEST).json({
       success: false,
       message:
         error instanceof Error ? error.message : "Logout failed",
@@ -281,23 +281,76 @@ export const logoutController = async (
 };
 
 // 9. Current Session
-export const currentSessionController = async (
-  req: AuthenticatedRequest,
-  res: Response,
-) => {
-  try {
-    const session = await getSession(
-      getRequestHeaders(req),
-    );
+export const currentSessionController = catchAsync(
+  async (req: AuthenticatedRequest, res: Response) => {
+    const session = await getSession(getRequestHeaders(req));
 
-    return res.status(200).json({
+    return res.status(httpStatus.OK).json({
       success: true,
+      message: "Current session retrieved successfully",
       data: session,
     });
-  } catch {
-    return res.status(401).json({
-      success: false,
-      message: "Unable to retrieve session",
+  },
+);
+
+// 10. SCH-20: Get all active sessions
+export const getUserSessionsController = catchAsync(
+  async (req: AuthenticatedRequest, res: Response) => {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      throw new AppError(
+        httpStatus.UNAUTHORIZED,
+        "Authentication required",
+      );
+    }
+
+    const sessions = await getUserSessions(userId);
+
+    return res.status(httpStatus.OK).json({
+      success: true,
+      message: "Sessions retrieved successfully",
+      data: sessions,
     });
-  }
-};
+  },
+);
+
+// 11. SCH-20: Revoke a session
+export const revokeUserSessionController = catchAsync(
+  async (req: AuthenticatedRequest, res: Response) => {
+    const userId = req.user?.id;
+
+    const sessionId = Array.isArray(req.params.sessionId)
+      ? req.params.sessionId[0]
+      : req.params.sessionId;
+
+    if (!userId) {
+      throw new AppError(
+        httpStatus.UNAUTHORIZED,
+        "Authentication required",
+      );
+    }
+
+    if (!sessionId) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Session ID is required",
+      );
+    }
+
+    const revoked = await revokeUserSession(userId, sessionId);
+
+    if (!revoked) {
+      throw new AppError(
+        httpStatus.NOT_FOUND,
+        "Session not found",
+      );
+    }
+
+    return res.status(httpStatus.OK).json({
+      success: true,
+      message: "Session revoked successfully",
+      data: null,
+    });
+  },
+);

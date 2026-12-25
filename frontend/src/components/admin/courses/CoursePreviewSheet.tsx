@@ -1,6 +1,7 @@
 "use client";
 
 import { BookOpen, Pencil, Trash2 } from "lucide-react";
+import Image from "next/image";
 import { useState } from "react";
 import { AdminErrorState } from "@/components/admin/AdminStateViews";
 import {
@@ -291,10 +292,12 @@ export function CoursePreviewSheet({
             ) : course ? (
               <div className="space-y-5">
                 {course.thumbnail ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <Image
                     src={course.thumbnail}
                     alt={course.title}
+                    width={480}
+                    height={160}
+                    unoptimized
                     className="h-40 w-full rounded-[12px] border border-border object-cover"
                   />
                 ) : null}

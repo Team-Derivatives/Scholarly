@@ -53,7 +53,6 @@ import {
   useCreateModule,
   useDeleteLesson,
   useDeleteModule,
-  useGenerateLessonAi,
   useLessonDetail,
   useReorderLessons,
   useReorderModules,
@@ -73,6 +72,8 @@ import {
   parseDurationInput,
   reorderArray,
 } from "./instructor.utils";
+import { LessonAiGeneratorDialog } from "./LessonAiGeneratorDialog";
+import type { AiGenerationType } from "@/types/ai.types";
 
 const ALLOWED_VIDEO_TYPES = [
   "video/mp4",
@@ -170,7 +171,10 @@ function LessonEditorPane({
   const updateLessonMutation = useUpdateLesson(courseId);
   const deleteLessonMutation = useDeleteLesson(courseId);
   const lessonDetailQuery = useLessonDetail(lesson.id);
-  const generateAiMutation = useGenerateLessonAi(lesson.id);
+
+  const [aiDialogOpen, setAiDialogOpen] = useState(false);
+  const [aiDefaultType, setAiDefaultType] =
+    useState<AiGenerationType>("SUMMARY");
 
   const [title, setTitle] = useState(lesson.title);
   const [videoUrl, setVideoUrl] = useState(lesson.videoUrl ?? "");
@@ -594,21 +598,37 @@ function LessonEditorPane({
               type="button"
               variant="outline"
               size="sm"
-              disabled={generateAiMutation.isPending}
-              onClick={() => generateAiMutation.mutate("SUMMARY")}
+              onClick={() => {
+                setAiDefaultType("SUMMARY");
+                setAiDialogOpen(true);
+              }}
               className="h-8 rounded-[7px] text-[12px] font-semibold"
             >
-              Generate AI Summary
+              AI Summary
             </Button>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              disabled={generateAiMutation.isPending}
-              onClick={() => generateAiMutation.mutate("QUIZ")}
+              onClick={() => {
+                setAiDefaultType("QUIZ");
+                setAiDialogOpen(true);
+              }}
               className="h-8 rounded-[7px] text-[12px] font-semibold"
             >
-              Generate Quiz
+              AI Quiz
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setAiDefaultType("QUESTION");
+                setAiDialogOpen(true);
+              }}
+              className="h-8 rounded-[7px] text-[12px] font-semibold"
+            >
+              Practice Q&amp;A
             </Button>
             {cachedSummary ? (
               <Button
@@ -624,6 +644,15 @@ function LessonEditorPane({
           </div>
         </div>
       </form>
+
+      <LessonAiGeneratorDialog
+        open={aiDialogOpen}
+        onOpenChange={setAiDialogOpen}
+        lessonId={lesson.id}
+        lessonTitle={lesson.title}
+        defaultType={aiDefaultType}
+        onQuizImported={() => onManageQuizzes?.(lesson.id)}
+      />
 
       {/* Delete Lesson Dialog */}
       <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>

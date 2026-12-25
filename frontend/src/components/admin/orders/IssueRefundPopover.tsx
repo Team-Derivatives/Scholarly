@@ -30,7 +30,8 @@ export function IssueRefundPopover({
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const refundMutation = useIssueRefund();
-  const payment = order.payments?.[0];
+  const payment =
+    order.payments?.find((p) => p.status === "SUCCESS") ?? order.payments?.[0];
   const orderLabel = formatShortOrderId(order.id, order.orderCode);
 
   const handleConfirm = (e: React.FormEvent) => {
@@ -104,13 +105,13 @@ export function IssueRefundPopover({
               Issue Refund · <span className="font-mono">{orderLabel}</span>
             </p>
             <span className="font-mono text-[12px] font-bold text-destructive tabular-nums">
-              {formatCurrency(order.totalAmount, { decimals: 2 })}
+              {formatCurrency(order.totalAmount, { currency: "BDT", decimals: 2 })}
             </span>
           </div>
 
           <div className="space-y-1">
             <Label htmlFor={`amt-${order.id}`} className="text-[11.5px]">
-              Refund amount (USD)
+              Refund amount (BDT)
             </Label>
             <Input
               id={`amt-${order.id}`}

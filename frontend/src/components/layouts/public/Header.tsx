@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
 import Logo from "@/asset/svg/Logo";
 import { ThemeToggle } from "@/components/common";
+import { NotificationBell } from "@/components/common/NotificationBell";
 import { getCategoryCourseCount } from "@/components/modules/courses/course.utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -142,14 +143,17 @@ export function Header() {
           <ThemeToggle />
 
           {isAuthenticated ? (
-            <Button
-              size="sm"
-              render={<Link href={dashboardUrl} />}
-              nativeButton={false}
-              className="hidden h-auto rounded-[4px] bg-primary px-[18px] py-[10px] text-[13px] font-semibold text-primary-foreground hover:bg-primary/90 sm:inline-flex"
-            >
-              Dashboard →
-            </Button>
+            <>
+              <NotificationBell />
+              <Button
+                size="sm"
+                render={<Link href={dashboardUrl} />}
+                nativeButton={false}
+                className="hidden h-auto rounded-[4px] bg-primary px-[18px] py-[10px] text-[13px] font-semibold text-primary-foreground hover:bg-primary/90 sm:inline-flex"
+              >
+                Dashboard →
+              </Button>
+            </>
           ) : (
             <div className="hidden items-center gap-5 sm:flex">
               <Link

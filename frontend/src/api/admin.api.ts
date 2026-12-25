@@ -19,6 +19,7 @@ import type {
   CreateCoursePayload,
   CreateRefundPayload,
   InviteUserPayload,
+  MyOrdersQueryParams,
   NotificationRecord,
   ReviewAiEvaluationPayload,
   SignedUploadRequest,
@@ -225,6 +226,15 @@ export const getOrders = async (
   });
 };
 
+export const getMyOrders = async (
+  params?: MyOrdersQueryParams,
+): Promise<ApiResponse<AdminOrder[]>> => {
+  return apiClient("/orders/my", {
+    method: "GET",
+    query: cleanParams(params),
+  });
+};
+
 export const getOrderById = async (
   orderId: string,
 ): Promise<ApiResponse<AdminOrder>> => {
@@ -268,7 +278,12 @@ export const getNotifications = async (params?: {
   isRead?: boolean;
   page?: number;
   limit?: number;
-}): Promise<ApiResponse<NotificationRecord[]>> => {
+}): Promise<
+  ApiResponse<
+    | { notifications: NotificationRecord[]; unreadCount: number }
+    | NotificationRecord[]
+  >
+> => {
   return apiClient("/notifications", {
     method: "GET",
     query: cleanParams(params),
