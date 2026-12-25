@@ -1048,7 +1048,7 @@
       ]
     },
     {
-      "name": "Enrollment",
+      "name": "Enrollment/Order",
       "item": [
         {
           "name": "Enrollment student in Free Course",
@@ -1076,6 +1076,36 @@
                 "v1",
                 "enrollments",
                 "free"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enrollment student in Paid Course",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"courseIds\": [\"c0bb0dcc-86c8-4905-952f-995eb758097c\"],\r\n  \"idempotencyKey\": \"test-order-0003\",\r\n  \"gateway\": \"SSLCOMMERZ\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/orders",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "orders"
               ]
             }
           },
