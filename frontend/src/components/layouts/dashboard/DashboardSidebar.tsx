@@ -185,6 +185,20 @@ const ROLE_DASHBOARD_CONFIG: Record<UserRole, RoleDashboardConfig> = {
         isActive: (path) => path.startsWith("/student/insights"),
       },
     ],
+    secondaryNav: [
+      {
+        label: "Active Sessions",
+        href: "/student/sessions",
+        icon: Monitor,
+        isActive: (path) => path.startsWith("/student/sessions"),
+      },
+      {
+        label: "Profile & Settings",
+        href: "/student/settings",
+        icon: Settings,
+        isActive: (path) => path.startsWith("/student/settings"),
+      },
+    ],
   },
 };
 
