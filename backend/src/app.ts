@@ -49,6 +49,9 @@ app.use(
 	}),
 );
 
+// Payment gateway callbacks are cross-origin form POSTs and must bypass FRONTEND_URL CORS.
+app.use("/api/v1/webhooks", paymentRoutes);
+
 const allowedOrigins = (config.frontend_url ?? "")
 	.split(",")
 	.map((origin) => origin.trim().replace(/\/$/, ""))
@@ -102,7 +105,6 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/categories", categoryRoutes);
 app.use("/api/v1/orders", orderRoutes);
-app.use("/api/v1/webhooks", paymentRoutes);
 app.use("/api/v1", refundRoutes);
 
 app.use("/api/v1/courses", courseRoutes);
