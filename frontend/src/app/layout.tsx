@@ -26,6 +26,13 @@ export const metadata: Metadata = {
   title: "Scholarly | AI-Assisted Learning Management System",
   description:
     "One unified TypeScript LMS with a 24/7 course-grounded AI tutor, automated gap detection, instructor rubric drafts, and server-signed certificates.",
+  openGraph: {
+    title: "Scholarly | AI-Assisted Learning Management System",
+    description:
+      "One unified TypeScript LMS with a 24/7 course-grounded AI tutor, automated gap detection, instructor rubric drafts, and server-signed certificates.",
+    type: "website",
+    siteName: "Scholarly",
+  },
 };
 
 export default function RootLayout({

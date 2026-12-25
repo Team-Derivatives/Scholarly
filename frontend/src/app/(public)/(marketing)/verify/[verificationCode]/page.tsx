@@ -4,6 +4,12 @@ import { VerifyCertificateClient } from "@/components/modules/certificates/Verif
 export const metadata: Metadata = {
   title: "Certificate Verification | Scholarly",
   description: "Public verification record for a Scholarly certificate.",
+  openGraph: {
+    title: "Certificate Verification | Scholarly",
+    description: "Public verification record for a Scholarly certificate.",
+    type: "website",
+    siteName: "Scholarly",
+  },
 };
 
 export default async function VerifyCertificatePage({

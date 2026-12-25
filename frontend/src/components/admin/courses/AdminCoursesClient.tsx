@@ -9,8 +9,9 @@ import {
   Plus,
   Search,
 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import Image from "next/image";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { DashboardHeader } from "@/components/layouts/dashboard";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import {
@@ -81,17 +82,59 @@ function getStatusLabel(status: CourseStatus): string {
 }
 
 export function AdminCoursesClient() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(
+    () => searchParams.get("search") ?? "",
+  );
   const debouncedSearch = useDebouncedValue(searchInput, 300);
   const [statusFilter, setStatusFilter] = useState<"ALL" | CourseStatus>(() =>
     parseInitialStatus(searchParams.get("status")),
   );
-  const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
-  const [instructorFilter, setInstructorFilter] = useState<string>("ALL");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [categoryFilter, setCategoryFilter] = useState<string>(
+    () => searchParams.get("categoryId") || "ALL",
+  );
+  const [instructorFilter, setInstructorFilter] = useState<string>(
+    () => searchParams.get("instructorId") || "ALL",
+  );
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">(() =>
+    searchParams.get("sort") === "desc" ? "desc" : "asc",
+  );
+  const [page, setPage] = useState(() => {
+    const parsed = Number(searchParams.get("page"));
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+  });
+  const [limit, setLimit] = useState(() => {
+    const parsed = Number(searchParams.get("limit"));
+    return [10, 20, 50].includes(parsed) ? parsed : 10;
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (statusFilter !== "ALL") params.set("status", statusFilter);
+    if (categoryFilter !== "ALL") params.set("categoryId", categoryFilter);
+    if (instructorFilter !== "ALL") params.set("instructorId", instructorFilter);
+    if (sortOrder !== "asc") params.set("sort", sortOrder);
+    if (page > 1) params.set("page", String(page));
+    if (limit !== 10) params.set("limit", String(limit));
+    const qs = params.toString();
+    const current = window.location.search.replace(/^\?/, "");
+    if (qs !== current) {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    }
+  }, [
+    debouncedSearch,
+    statusFilter,
+    categoryFilter,
+    instructorFilter,
+    sortOrder,
+    page,
+    limit,
+    pathname,
+    router,
+  ]);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [createOpen, setCreateOpen] = useState(false);
@@ -484,10 +527,12 @@ export function AdminCoursesClient() {
                         className="flex items-center gap-3 text-left group"
                       >
                         {course.thumbnail ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                          <Image
                             src={course.thumbnail}
                             alt={course.title}
+                            width={36}
+                            height={36}
+                            unoptimized
                             className="size-9 shrink-0 rounded-[8px] border border-border object-cover"
                           />
                         ) : (

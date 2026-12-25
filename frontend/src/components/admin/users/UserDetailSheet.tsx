@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, Mail, Shield, Trash2 } from "lucide-react";
+import Image from "next/image";
 import { AdminErrorState, AdminSwitch } from "@/components/admin/AdminStateViews";
 import { Button } from "@/components/ui/button";
 import {
@@ -82,10 +83,12 @@ export function UserDetailSheet({
               {/* Profile header */}
               <div className="flex items-center gap-3.5">
                 {detail.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <Image
                     src={detail.image}
                     alt={detail.name}
+                    width={48}
+                    height={48}
+                    unoptimized
                     className="size-12 rounded-full object-cover"
                   />
                 ) : (

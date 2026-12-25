@@ -8,8 +8,8 @@ import {
   Receipt,
   Search,
 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { DashboardHeader } from "@/components/layouts/dashboard";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import {
@@ -85,16 +85,57 @@ function formatStatusLabel(status: string): string {
 }
 
 export function AdminOrdersClient() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(
+    () => searchParams.get("search") ?? "",
+  );
   const debouncedSearch = useDebouncedValue(searchInput, 300);
-  const [statusFilter, setStatusFilter] = useState<"ALL" | OrderStatus>("ALL");
-  const [gatewayFilter, setGatewayFilter] = useState<string>("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | OrderStatus>(() => {
+    const raw = searchParams.get("status");
+    return raw && STATUS_OPTIONS.includes(raw as OrderStatus)
+      ? (raw as OrderStatus)
+      : "ALL";
+  });
+  const [gatewayFilter, setGatewayFilter] = useState<string>(
+    () => searchParams.get("gateway") || "ALL",
+  );
   const [refundsOnly, setRefundsOnly] = useState(
     () => searchParams.get("refunds") === "true",
   );
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [page, setPage] = useState(() => {
+    const parsed = Number(searchParams.get("page"));
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+  });
+  const [limit, setLimit] = useState(() => {
+    const parsed = Number(searchParams.get("limit"));
+    return [10, 20, 50].includes(parsed) ? parsed : 10;
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (statusFilter !== "ALL") params.set("status", statusFilter);
+    if (gatewayFilter !== "ALL") params.set("gateway", gatewayFilter);
+    if (refundsOnly) params.set("refunds", "true");
+    if (page > 1) params.set("page", String(page));
+    if (limit !== 10) params.set("limit", String(limit));
+    const qs = params.toString();
+    const current = window.location.search.replace(/^\?/, "");
+    if (qs !== current) {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    }
+  }, [
+    debouncedSearch,
+    statusFilter,
+    gatewayFilter,
+    refundsOnly,
+    page,
+    limit,
+    pathname,
+    router,
+  ]);
 
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [receiptOrderId, setReceiptOrderId] = useState<string | null>(null);
