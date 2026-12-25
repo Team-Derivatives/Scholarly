@@ -1,3 +1,6 @@
+
+
+//C:\Users\DELL\OneDrive\Desktop\Bismillah-Team-Derivatives\Scholarly\backend\src\app.ts
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import type { Application, Request, Response, NextFunction } from "express";
@@ -23,7 +26,7 @@ import uploadRoutes from "./modules/upload/upload.route.js";
 import { ChatRoutes } from "./modules/chat/chat.route";
 import { AIRoutes } from "./modules/ai/ai.route";
 import notificationRoutes from "./modules/notification/notification.route.js";
-
+import analyticsRoutes from "./modules/analytics/analytics.route.js";
 
 
 
@@ -85,7 +88,7 @@ app.use("/api/v1", attendanceRoutes);
 app.use("/api/v1/chat", ChatRoutes);
 app.use("/api/v1/ai", AIRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
-
+app.use("/api/v1/analytics", analyticsRoutes);
 
 
 
