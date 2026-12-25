@@ -12,7 +12,6 @@ export interface NavItem {
 export interface RoleDashboardConfig {
   badge: string;
   badgeClassName?: string;
-  homeHref: string;
   primaryNav: NavItem[];
   secondaryNav?: NavItem[];
 }

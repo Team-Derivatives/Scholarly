@@ -37,7 +37,6 @@ import type { NavItem, RoleDashboardConfig } from "./dashboard.types";
 const ROLE_DASHBOARD_CONFIG: Record<UserRole, RoleDashboardConfig> = {
   ADMIN: {
     badge: "Admin",
-    homeHref: "/admin",
     primaryNav: [
       {
         label: "Overview",
@@ -89,7 +88,6 @@ const ROLE_DASHBOARD_CONFIG: Record<UserRole, RoleDashboardConfig> = {
     badge: "Instructor",
     badgeClassName:
       "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-    homeHref: "/instructor",
     primaryNav: [
       {
         label: "Overview",
@@ -140,7 +138,6 @@ const ROLE_DASHBOARD_CONFIG: Record<UserRole, RoleDashboardConfig> = {
   STUDENT: {
     badge: "Student",
     badgeClassName: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-    homeHref: "/student",
     primaryNav: [
       {
         label: "Overview",
@@ -251,7 +248,7 @@ export function DashboardSidebar({
     <div className="flex h-full w-[248px] flex-col bg-background text-foreground">
       <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-border px-[18px]">
         <Link
-          href={config.homeHref}
+          href="/"
           onClick={onMobileClose}
           className="flex items-center gap-[10px]"
         >
