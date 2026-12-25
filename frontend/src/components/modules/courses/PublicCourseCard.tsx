@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { CoursePlateArt } from "@/components/modules/home/CoursePlateArt";
@@ -31,10 +32,12 @@ export function CourseCoverMedia({
       )}
     >
       {showImage ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Image
           src={thumbnail as string}
           alt={title}
+          fill
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          unoptimized
           onError={() => setFailedSrc(thumbnail ?? null)}
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
         />
@@ -68,10 +71,12 @@ export function InstructorAvatar({
 
   if (showImage) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
+      <Image
         src={image as string}
         alt={name || "Instructor"}
+        width={size === "md" ? 28 : 24}
+        height={size === "md" ? 28 : 24}
+        unoptimized
         onError={() => setFailedSrc(image ?? null)}
         className={cn("shrink-0 rounded-full object-cover", sizeClasses)}
       />

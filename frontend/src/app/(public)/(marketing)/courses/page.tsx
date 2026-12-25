@@ -8,6 +8,13 @@ export const metadata: Metadata = {
   title: "Course Catalog | Scholarly",
   description:
     "Explore published university-grade cohorts with Socratic AI tutoring, rubric grading, and verifiable credentials.",
+  openGraph: {
+    title: "Course Catalog | Scholarly",
+    description:
+      "Explore published university-grade cohorts with Socratic AI tutoring, rubric grading, and verifiable credentials.",
+    type: "website",
+    siteName: "Scholarly",
+  },
 };
 
 function CatalogFallback() {

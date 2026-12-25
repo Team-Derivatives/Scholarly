@@ -3,7 +3,6 @@
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -176,12 +175,6 @@ function LoginFormInner() {
     });
   };
 
-  const handleOAuthNotice = (provider: "Google" | "GitHub") => {
-    toast.info(`${provider} sign-in coming soon`, {
-      description: "Please sign in with your email and password for now.",
-    });
-  };
-
   return (
     <div className="flex w-full flex-col">
       <AuthModeToggle active="login" />
@@ -341,45 +334,6 @@ function LoginFormInner() {
             );
           })}
         </div>
-      </div>
-
-      <div className="mt-5 flex items-center gap-3">
-        <span className="h-px flex-1 bg-border" />
-        <span className="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground">
-          OR
-        </span>
-        <span className="h-px flex-1 bg-border" />
-      </div>
-
-      <div className="mt-[18px] flex flex-col gap-2.5">
-        <button
-          type="button"
-          onClick={() => handleOAuthNotice("Google")}
-          className="flex h-[44px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[10px] border border-border bg-card text-[14px] font-medium text-foreground transition-colors hover:bg-muted/60"
-        >
-          <Image
-            src="/images/auth/google-icon.svg"
-            alt=""
-            width={18}
-            height={18}
-            className="size-[18px] shrink-0"
-          />
-          Continue with Google
-        </button>
-        <button
-          type="button"
-          onClick={() => handleOAuthNotice("GitHub")}
-          className="flex h-[44px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[10px] border border-border bg-card text-[14px] font-medium text-foreground transition-colors hover:bg-muted/60"
-        >
-          <Image
-            src="/images/auth/github-icon.svg"
-            alt=""
-            width={18}
-            height={18}
-            className="size-[18px] shrink-0"
-          />
-          Continue with GitHub
-        </button>
       </div>
 
       <p className="mt-[22px] text-center text-[13px] text-muted-foreground">

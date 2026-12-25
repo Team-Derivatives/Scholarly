@@ -2,11 +2,9 @@
 
 import { useForm } from "@tanstack/react-form";
 import { Eye, EyeOff, GraduationCap, Monitor } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { toast } from "sonner";
 import {
   AuthModeToggle,
   useAuthShowcase,
@@ -98,12 +96,6 @@ function RegisterFormInner() {
   const handleRoleSelect = (role: SignupRole) => {
     setSelectedRole(role);
     form.setFieldValue("role", role);
-  };
-
-  const handleOAuthNotice = (provider: "Google" | "GitHub") => {
-    toast.info(`${provider} sign-up coming soon`, {
-      description: "Please create your account with email for now.",
-    });
   };
 
   const isInstructor = selectedRole === "INSTRUCTOR";
@@ -330,45 +322,6 @@ function RegisterFormInner() {
           )}
         </button>
       </form>
-
-      <div className="mt-4 flex items-center gap-3">
-        <span className="h-px flex-1 bg-border" />
-        <span className="font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground">
-          OR
-        </span>
-        <span className="h-px flex-1 bg-border" />
-      </div>
-
-      <div className="mt-3.5 grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={() => handleOAuthNotice("Google")}
-          className="flex h-[42px] cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-border bg-card text-[13.5px] font-medium text-foreground transition-colors hover:bg-muted/60"
-        >
-          <Image
-            src="/images/auth/google-icon.svg"
-            alt=""
-            width={16}
-            height={16}
-            className="size-4 shrink-0"
-          />
-          Google
-        </button>
-        <button
-          type="button"
-          onClick={() => handleOAuthNotice("GitHub")}
-          className="flex h-[42px] cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-border bg-card text-[13.5px] font-medium text-foreground transition-colors hover:bg-muted/60"
-        >
-          <Image
-            src="/images/auth/github-icon.svg"
-            alt=""
-            width={16}
-            height={16}
-            className="size-4 shrink-0"
-          />
-          GitHub
-        </button>
-      </div>
 
       <p className="mt-4 text-center text-[13px] text-muted-foreground">
         Already have an account?{" "}

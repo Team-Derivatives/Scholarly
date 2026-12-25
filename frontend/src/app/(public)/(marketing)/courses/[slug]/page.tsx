@@ -5,6 +5,13 @@ export const metadata: Metadata = {
   title: "Course Details | Scholarly",
   description:
     "Inspect full course syllabus, instructor profile, and enrollment options on Scholarly.",
+  openGraph: {
+    title: "Course Details | Scholarly",
+    description:
+      "Inspect full course syllabus, instructor profile, and enrollment options on Scholarly.",
+    type: "website",
+    siteName: "Scholarly",
+  },
 };
 
 export default async function CourseDetailPage({

@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+
+export const metadata: Metadata = {
+  title: "Access Denied | Scholarly",
+  description: "You do not have permission to view this page.",
+};
 
 export default function UnauthorizedPage() {
   return (
