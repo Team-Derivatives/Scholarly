@@ -2,7 +2,7 @@ import httpStatus from "http-status";
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../utils/AppError.js";
 import { bkashRequest } from "../payment/gateway.js";
-import { Prisma } from "@/generated/prisma/client.js";
+import { Prisma } from "../../../generated/prisma/client.js";
 
 type Payment = { transactionId: string | null; orderId: string; gateway: string | null };
 

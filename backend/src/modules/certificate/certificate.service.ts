@@ -99,7 +99,7 @@ const uploadCertificatePdf = async (
 			{
 				resource_type: "raw",
 				folder: "scholarly/certificates",
-				public_id: `certificate-${verificationCode}`,
+				public_id: `certificate-${verificationCode}.pdf`,
 			},
 			(error, result) => {
 				if (error) {
@@ -187,6 +187,11 @@ const generateCertificate = async (
 				select: {
 					id: true,
 					title: true,
+					instructor: {
+						select: {
+							name: true,
+						},
+					},
 				},
 			},
 		},
@@ -224,6 +229,11 @@ const generateCertificate = async (
 				select: {
 					id: true,
 					title: true,
+					instructor: {
+						select: {
+							name: true,
+						},
+					},
 				},
 			},
 		},
@@ -240,6 +250,11 @@ const getMyCertificates = async (studentId: string) => {
 				select: {
 					id: true,
 					title: true,
+					instructor: {
+						select: {
+							name: true,
+						},
+					},
 				},
 			},
 		},
@@ -267,6 +282,11 @@ const verifyCertificate = async (verificationCode: string) => {
 			course: {
 				select: {
 					title: true,
+					instructor: {
+						select: {
+							name: true,
+						},
+					},
 				},
 			},
 		},

@@ -19,6 +19,7 @@ import type {
   CreateCoursePayload,
   CreateRefundPayload,
   InviteUserPayload,
+  MyOrdersQueryParams,
   NotificationRecord,
   ReviewAiEvaluationPayload,
   SignedUploadRequest,
@@ -220,6 +221,15 @@ export const getOrders = async (
   params?: AdminOrdersQueryParams,
 ): Promise<ApiResponse<AdminOrder[]>> => {
   return apiClient("/orders", {
+    method: "GET",
+    query: cleanParams(params),
+  });
+};
+
+export const getMyOrders = async (
+  params?: MyOrdersQueryParams,
+): Promise<ApiResponse<AdminOrder[]>> => {
+  return apiClient("/orders/my", {
     method: "GET",
     query: cleanParams(params),
   });

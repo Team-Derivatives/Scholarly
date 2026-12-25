@@ -72,7 +72,7 @@ export const refundFormSchema = z.object({
     .string()
     .trim()
     .min(3, "Please provide a brief reason (at least 3 characters).")
-    .max(500, "Reason must be 500 characters or fewer."),
+    .max(255, "Reason must be 255 characters or fewer."),
 });
 
 export type RefundFormValues = z.infer<typeof refundFormSchema>;

@@ -30,6 +30,10 @@ export function OrderReceiptDialog({
 }: OrderReceiptDialogProps) {
   const query = useOrderDetails(orderId);
   const order = query.data?.data;
+  const primaryPayment =
+    order?.payments?.find((p) => p.status === "SUCCESS") ??
+    order?.payments?.[0];
+  const refunds = (order?.payments ?? []).flatMap((p) => p.refunds ?? []);
 
   return (
     <Dialog open={Boolean(orderId)} onOpenChange={onOpenChange}>
@@ -42,8 +46,8 @@ export function OrderReceiptDialog({
               {order ? formatShortOrderId(order.id, order.orderCode) : ""}
             </DialogTitle>
           </div>
-          <DialogDescription className="font-mono text-[11px]">
-            GET /orders/{orderId ? orderId.slice(0, 8) : ""}
+          <DialogDescription className="text-[12px]">
+            Order receipt and payment summary
           </DialogDescription>
         </DialogHeader>
 
@@ -104,7 +108,7 @@ export function OrderReceiptDialog({
                         {item.course?.title || item.courseId}
                       </span>
                       <span className="shrink-0 font-mono text-[12.5px] font-semibold text-foreground tabular-nums">
-                        {formatCurrency(item.price, { decimals: 2 })}
+                        {formatCurrency(item.price, { currency: "BDT", decimals: 2 })}
                       </span>
                     </div>
                   ))
@@ -112,25 +116,59 @@ export function OrderReceiptDialog({
               </div>
             </div>
 
-            {order.payments && order.payments.length > 0 ? (
+            {primaryPayment ? (
               <div className="space-y-1.5 rounded-[10px] border border-border bg-card p-3.5 text-[12px]">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Gateway</span>
                   <span className="font-medium text-foreground">
-                    {order.payments[0].gateway || "—"}
+                    {primaryPayment.gateway || "—"}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Transaction ID</span>
                   <span className="font-mono text-foreground">
-                    {order.payments[0].transactionId || "—"}
+                    {primaryPayment.transactionId || "—"}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Payment Status</span>
                   <span className="font-mono font-semibold text-foreground">
-                    {order.payments[0].status}
+                    {primaryPayment.status}
                   </span>
+                </div>
+              </div>
+            ) : null}
+
+            {refunds.length > 0 ? (
+              <div className="space-y-2">
+                <p className="font-mono text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                  Refunds
+                </p>
+                <div className="divide-y divide-border overflow-hidden rounded-[10px] border border-border">
+                  {refunds.map((ref) => (
+                    <div
+                      key={ref.id}
+                      className="flex items-start justify-between gap-3 px-3.5 py-2.5 text-[12px]"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-medium text-foreground">
+                          {ref.reason || "Refund issued"}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {ref.status || "REFUNDED"}
+                          {ref.refundedAt
+                            ? ` · ${formatDateShort(ref.refundedAt)}`
+                            : ""}
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-mono font-semibold text-destructive tabular-nums">
+                        {formatCurrency(ref.amount, {
+                          currency: "BDT",
+                          decimals: 2,
+                        })}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             ) : null}
@@ -138,7 +176,7 @@ export function OrderReceiptDialog({
             <div className="flex items-center justify-between border-t border-border pt-3">
               <span className="font-semibold text-foreground">Total</span>
               <span className="font-heading text-[18px] font-bold text-foreground tabular-nums">
-                {formatCurrency(order.totalAmount, { decimals: 2 })}
+                {formatCurrency(order.totalAmount, { currency: "BDT", decimals: 2 })}
               </span>
             </div>
           </div>

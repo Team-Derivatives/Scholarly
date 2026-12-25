@@ -172,6 +172,12 @@ const ROLE_DASHBOARD_CONFIG: Record<UserRole, RoleDashboardConfig> = {
         isActive: (path) => path.startsWith("/student/certificates"),
       },
       {
+        label: "Orders",
+        href: "/student/orders",
+        icon: CreditCard,
+        isActive: (path) => path.startsWith("/student/orders"),
+      },
+      {
         label: "AI Insights",
         href: "/student/insights",
         icon: Sparkles,

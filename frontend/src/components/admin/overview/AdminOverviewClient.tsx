@@ -1,9 +1,18 @@
 "use client";
 
 import { format, subDays } from "date-fns";
-import { ArrowRight, ChevronDown, Download } from "lucide-react";
+import { ArrowRight, ChevronDown, Download, Users } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { DashboardHeader } from "@/components/layouts/dashboard";
 import {
   AdminEmptyState,
@@ -133,19 +142,19 @@ export function AdminOverviewClient() {
   const kpis = [
     {
       label: "Total GMV",
-      value: formatCurrency(analytics?.totalGmv),
+      value: formatCurrency(analytics?.totalGmv, { currency: "BDT" }),
       sub: gmvDelta || "Gross merchandise value",
       subClass: "text-success",
     },
     {
       label: "Net Revenue",
-      value: formatCurrency(analytics?.netRevenue),
+      value: formatCurrency(analytics?.netRevenue, { currency: "BDT" }),
       sub: netDelta || "After issued refunds",
       subClass: "text-success",
     },
     {
       label: "Refunds",
-      value: formatCurrency(analytics?.totalRefunds),
+      value: formatCurrency(analytics?.totalRefunds, { currency: "BDT" }),
       sub: `${analytics?.refundRate ?? 0}% · ${analytics?.pendingRefundsCount ?? 0} pending`,
       subClass: "text-warning",
     },
@@ -261,7 +270,7 @@ export function AdminOverviewClient() {
                       Revenue &amp; Refunds Trend
                     </h2>
                     <p className="text-[12px] text-muted-foreground">
-                      Monthly GMV net revenue vs issued refunds (USD)
+                      Monthly GMV net revenue vs issued refunds (BDT)
                     </p>
                   </div>
                   <div className="flex items-center gap-3.5 text-[11.5px] font-medium text-muted-foreground">
@@ -302,7 +311,9 @@ export function AdminOverviewClient() {
                         </p>
                         <p className="text-[12px] text-muted-foreground">
                           {analytics?.pendingRefundsCount ?? 0} requests ·{" "}
-                          {formatCurrency(analytics?.pendingRefundsAmount)}
+                          {formatCurrency(analytics?.pendingRefundsAmount, {
+                            currency: "BDT",
+                          })}
                         </p>
                       </div>
                     </div>
@@ -361,6 +372,101 @@ export function AdminOverviewClient() {
                   </div>
                 </div>
               </div>
+            </section>
+
+            {/* Active User Growth Chart */}
+            <section className="flex flex-col gap-4 rounded-[12px] border border-border bg-card p-[22px]">
+              <div className="space-y-0.5">
+                <h2 className="font-heading text-[15.5px] font-semibold text-foreground">
+                  Active User Growth
+                </h2>
+                <p className="text-[12px] text-muted-foreground">
+                  Monthly active users across all roles
+                </p>
+              </div>
+
+              {analyticsQuery.isLoading ? (
+                <Skeleton className="h-[200px] w-full rounded-[10px]" />
+              ) : (analytics?.userGrowthTrend ?? []).length === 0 ? (
+                <div className="flex h-[200px] flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-border bg-muted/30 text-center">
+                  <Users className="size-6 text-muted-foreground" />
+                  <p className="text-[13px] font-medium text-foreground">
+                    No user growth data yet
+                  </p>
+                  <p className="text-[12px] text-muted-foreground">
+                    Monthly active user trends will appear once activity is
+                    recorded.
+                  </p>
+                </div>
+              ) : (
+                <div className="h-[200px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                      data={analytics?.userGrowthTrend ?? []}
+                      margin={{ top: 10, right: 8, left: -12, bottom: 0 }}
+                    >
+                      <defs>
+                        <linearGradient
+                          id="adminUserGrowthFill"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="5%"
+                            stopColor="var(--primary)"
+                            stopOpacity={0.25}
+                          />
+                          <stop
+                            offset="95%"
+                            stopColor="var(--primary)"
+                            stopOpacity={0.02}
+                          />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid stroke="var(--border)" vertical={false} />
+                      <XAxis
+                        dataKey="month"
+                        axisLine={{ stroke: "var(--border)" }}
+                        tickLine={false}
+                        tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                        dy={6}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{
+                          fill: "var(--muted-foreground)",
+                          fontSize: 10,
+                          fontFamily: "var(--font-mono)",
+                        }}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--card)",
+                          borderColor: "var(--border)",
+                          borderRadius: "10px",
+                          fontSize: "12px",
+                          color: "var(--foreground)",
+                        }}
+                        formatter={(value, name) => [
+                          Number(value ?? 0).toLocaleString(),
+                          name === "activeUsers" ? "Active Users" : "New Users",
+                        ]}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="activeUsers"
+                        stroke="var(--primary)"
+                        strokeWidth={2}
+                        fill="url(#adminUserGrowthFill)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
             </section>
           </>
         )}

@@ -3,6 +3,7 @@ export { CreateInstructorCourseDialog } from "./CreateInstructorCourseDialog";
 export { InstructorAttendanceClient } from "./InstructorAttendanceClient";
 export { InstructorCoursesClient } from "./InstructorCoursesClient";
 export { InstructorGradingClient } from "./InstructorGradingClient";
+export { InstructorOverviewClient } from "./InstructorOverviewClient";
 export { InstructorStudentsClient } from "./InstructorStudentsClient";
 export { QuizQuestionCard } from "./QuizQuestionCard";
 export { StudioAssignmentsTab } from "./StudioAssignmentsTab";

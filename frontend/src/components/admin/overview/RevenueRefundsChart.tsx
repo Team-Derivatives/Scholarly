@@ -18,9 +18,9 @@ interface RevenueRefundsChartProps {
 }
 
 function formatAxisK(value: number): string {
-  if (value === 0) return "$0";
-  if (value >= 1000) return `$${Math.round(value / 1000)}k`;
-  return `$${value}`;
+  if (value === 0) return "৳0";
+  if (value >= 1000) return `৳${Math.round(value / 1000)}k`;
+  return `৳${value}`;
 }
 
 export function RevenueRefundsChart({ data }: RevenueRefundsChartProps) {
@@ -79,7 +79,7 @@ export function RevenueRefundsChart({ data }: RevenueRefundsChartProps) {
               boxShadow: "0 4px 16px rgba(0, 0, 0, 0.08)",
             }}
             formatter={(value, name) => [
-              formatCurrency(Number(value ?? 0)),
+              formatCurrency(Number(value ?? 0), { currency: "BDT" }),
               name === "netRevenue" ? "Net Revenue" : "Refunds",
             ]}
           />

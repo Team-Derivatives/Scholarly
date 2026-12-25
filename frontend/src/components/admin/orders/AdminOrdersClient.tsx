@@ -51,7 +51,20 @@ const STATUS_OPTIONS: Array<"ALL" | OrderStatus> = [
   "CANCELLED",
 ];
 
-const GATEWAY_OPTIONS = ["ALL", "Stripe", "SSLCommerz", "bKash"] as const;
+const GATEWAY_OPTIONS = [
+  "ALL",
+  "SSLCommerz",
+  "bKash",
+  "Stripe",
+  "Nagad",
+] as const;
+
+function canRefundOrder(order: AdminOrder): boolean {
+  return (
+    order.status === "PAID" &&
+    Boolean(order.payments?.some((p) => p.status === "SUCCESS"))
+  );
+}
 
 function getOrderStatusClass(status: string): string {
   const upper = status.toUpperCase();
@@ -192,7 +205,7 @@ export function AdminOrdersClient() {
               />
             </div>
 
-            {selectedOrder && selectedOrder.status !== "REFUNDED" ? (
+            {selectedOrder && canRefundOrder(selectedOrder) ? (
               <IssueRefundPopover order={selectedOrder} />
             ) : (
               <Button
@@ -314,8 +327,10 @@ export function AdminOrdersClient() {
         </div>
 
         <p className="text-[12px] text-muted-foreground tabular-nums">
-          {formatCurrency(summary.gmv)} {refundsOnly ? "total" : "GMV"} ·{" "}
-          {formatCurrency(summary.refunded)} refunded · {summary.pending} pending
+          {formatCurrency(summary.gmv, { currency: "BDT" })}{" "}
+          {refundsOnly ? "total" : "GMV"} ·{" "}
+          {formatCurrency(summary.refunded, { currency: "BDT" })} refunded ·{" "}
+          {summary.pending} pending
         </p>
       </div>
 
@@ -382,7 +397,7 @@ export function AdminOrdersClient() {
                       {ref.payment?.gateway || "—"}
                     </td>
                     <td className="px-2 font-mono text-[12.5px] font-semibold text-foreground tabular-nums">
-                      {formatCurrency(ref.amount, { decimals: 2 })}
+                      {formatCurrency(ref.amount, { currency: "BDT", decimals: 2 })}
                     </td>
                     <td className="px-2">
                       <span
@@ -477,7 +492,7 @@ export function AdminOrdersClient() {
                     <td className="px-2 text-muted-foreground">{gateway}</td>
 
                     <td className="px-2 font-mono text-[12.5px] font-semibold text-foreground tabular-nums">
-                      {formatCurrency(order.totalAmount, { decimals: 2 })}
+                      {formatCurrency(order.totalAmount, { currency: "BDT", decimals: 2 })}
                     </td>
 
                     <td className="px-2">
@@ -496,14 +511,8 @@ export function AdminOrdersClient() {
                         <span className="text-[12px] text-muted-foreground">
                           Enrollment cancelled
                         </span>
-                      ) : order.status === "PAID" ||
-                        order.status === "PENDING" ? (
-                        <IssueRefundPopover
-                          order={order}
-                          variant={
-                            order.status === "PENDING" ? "review" : "default"
-                          }
-                        />
+                      ) : canRefundOrder(order) ? (
+                        <IssueRefundPopover order={order} />
                       ) : (
                         <span className="text-[12px] text-muted-foreground">
                           —
