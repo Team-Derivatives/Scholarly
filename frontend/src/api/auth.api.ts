@@ -32,7 +32,16 @@ export const signUpWithEmail = async (
 export const verifyEmailOtp = async (
   payload: VerifyEmailOtpPayload,
 ): Promise<ApiResponse<AuthSessionData>> => {
-  return apiClient("/auth/verify-email-otp", {
+  return apiClient("/auth/verify-otp", {
+    method: "POST",
+    body: payload,
+  });
+};
+
+export const resendVerificationOtp = async (payload: {
+  email: string;
+}): Promise<ApiResponse<null>> => {
+  return apiClient("/auth/resend-otp", {
     method: "POST",
     body: payload,
   });

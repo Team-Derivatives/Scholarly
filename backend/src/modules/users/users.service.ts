@@ -160,14 +160,24 @@ export const updateUserStatus = async (
   });
 };
 
-// 7. Delete User
+// 7. Delete User (soft-deactivate + revoke all sessions & refresh tokens)
 export const deleteUser = async (userId: string) => {
-  return prisma.user.delete({
-    where: { id: userId },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-    },
+  return prisma.$transaction(async (tx) => {
+    const user = await tx.user.update({
+      where: { id: userId },
+      data: { isActive: false },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        isActive: true,
+      },
+    });
+    await tx.session.deleteMany({ where: { userId } });
+    await tx.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    return user;
   });
 };

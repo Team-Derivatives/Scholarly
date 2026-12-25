@@ -12,11 +12,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { toast } from "sonner";
 import { useAuthShowcase } from "@/components/layouts/public/AuthLayout";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { useVerifyEmailOtp } from "@/hooks/auth.hooks";
+import { useResendEmailOtp, useVerifyEmailOtp } from "@/hooks/auth.hooks";
 import { getRoleDashboardUrl } from "@/lib/authUtils";
 import { cn } from "@/lib/utils";
 import { VerifyEmailOtpSchema } from "@/validation";
@@ -37,6 +36,7 @@ function VerifyEmailFormInner() {
   const initialEmail = searchParams.get("email") || "";
   const { setPreset } = useAuthShowcase();
   const { mutate: verifyOtp, isPending } = useVerifyEmailOtp();
+  const { mutate: resendOtp, isPending: isResending } = useResendEmailOtp();
 
   const [email, setEmail] = useState(initialEmail);
   const [emailDraft, setEmailDraft] = useState(initialEmail);
@@ -134,16 +134,19 @@ function VerifyEmailFormInner() {
   };
 
   const handleResend = () => {
-    if (secondsLeft > 0) return;
-    // shortcut: doc/api-design/auth.md has no resend-otp endpoint yet; wire API call when added.
-    setSecondsLeft(RESEND_SECONDS);
-    setErrorMessage(null);
-    setDigits(Array(OTP_LENGTH).fill(""));
-    focusBox(0);
-    toast.info("Resend endpoint pending", {
-      description:
-        "Timer reset. Please check your inbox or register again until resend-otp is added to the API spec.",
-    });
+    const targetEmail = email.trim();
+    if (secondsLeft > 0 || isResending || !targetEmail) return;
+    resendOtp(
+      { email: targetEmail },
+      {
+        onSuccess: () => {
+          setSecondsLeft(RESEND_SECONDS);
+          setErrorMessage(null);
+          setDigits(Array(OTP_LENGTH).fill(""));
+          focusBox(0);
+        },
+      },
+    );
   };
 
   const handleSaveEmail = () => {
@@ -177,8 +180,11 @@ function VerifyEmailFormInner() {
 
     verifyOtp(parsed.data, {
       onSuccess: (res) => {
-        const target = getRoleDashboardUrl(res?.data?.user?.role);
-        router.push(target);
+        if (res?.data?.accessToken) {
+          router.push(getRoleDashboardUrl(res?.data?.user?.role));
+        } else {
+          router.push(`/login?email=${encodeURIComponent(parsed.data.email)}`);
+        }
         router.refresh();
       },
       onError: () => {
@@ -290,15 +296,15 @@ function VerifyEmailFormInner() {
             <button
               type="button"
               onClick={handleResend}
-              disabled={secondsLeft > 0}
+              disabled={secondsLeft > 0 || isResending || !email.trim()}
               className={cn(
                 "text-[12px] font-medium transition-colors",
-                secondsLeft > 0
+                secondsLeft > 0 || isResending || !email.trim()
                   ? "cursor-not-allowed text-muted-foreground"
                   : "cursor-pointer font-semibold text-primary hover:underline",
               )}
             >
-              Resend Code
+              {isResending ? "Sending..." : "Resend Code"}
             </button>
           </div>
         </div>
@@ -322,6 +328,7 @@ function VerifyEmailFormInner() {
             <button
               type="button"
               onClick={handleResend}
+              disabled={isResending}
               className="flex cursor-pointer items-center gap-2 text-left"
             >
               <span className="size-[7px] shrink-0 rounded-full bg-success" />

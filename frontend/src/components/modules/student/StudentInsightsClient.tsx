@@ -62,8 +62,8 @@ function getMasteryMeta(score: number | string | null | undefined) {
 
 function buildLessonHref(courseId: string, lessonId?: string | null): string {
   return lessonId
-    ? `/student/courses/${courseId}/learn?lessonId=${encodeURIComponent(lessonId)}`
-    : `/student/courses/${courseId}/learn`;
+    ? `/student/courses/${courseId}?lessonId=${encodeURIComponent(lessonId)}`
+    : `/student/courses/${courseId}`;
 }
 
 export function StudentInsightsClient() {

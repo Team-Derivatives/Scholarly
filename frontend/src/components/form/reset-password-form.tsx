@@ -33,7 +33,8 @@ function ResetPasswordFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialEmail = searchParams.get("email") || "";
-  const initialToken = searchParams.get("token") || "";
+  const initialToken =
+    searchParams.get("otp") || searchParams.get("token") || "";
   const { setPreset } = useAuthShowcase();
   const { mutate: resetPassword, isPending } = useResetPassword();
   const { mutate: resendCode, isPending: isResending } = useForgotPassword();
@@ -199,7 +200,7 @@ function ResetPasswordFormInner() {
 
     const parsed = ResetPasswordSchema.safeParse({
       email: email.trim(),
-      token: token.trim(),
+      otp: token.trim(),
       newPassword,
     });
 

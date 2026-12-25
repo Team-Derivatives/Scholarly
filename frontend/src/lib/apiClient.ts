@@ -51,7 +51,8 @@ const rawApiClient = ofetch.create({
 const SKIP_REFRESH_AUTH_PATHS = new Set([
   "/auth/sign-in/email",
   "/auth/sign-up/email",
-  "/auth/verify-email-otp",
+  "/auth/verify-otp",
+  "/auth/resend-otp",
   "/auth/google",
   "/auth/forgot-password",
   "/auth/reset-password",
