@@ -2,7 +2,7 @@
 import { toNodeHandler } from "better-auth/node";
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import type { Application, Request, Response } from "express";
+import type { Application, NextFunction, Request, Response } from "express";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
@@ -12,6 +12,10 @@ import config from "./config/index.js";
 import { auth } from "./lib/better-auth.js";
 import { globalErrorHandler } from "./middlewares/globalErrorHandler.js";
 import { notFound } from "./middlewares/notFound.js";
+import {
+	authRateLimiter,
+	globalRateLimiter,
+} from "./middlewares/rateLimiter.js";
 // import { globalRateLimiter } from "./app/middlewares/rateLimiter";
 // import { getBkashIdToken } from "./app/lib/bkash";
 
@@ -57,22 +61,27 @@ const allowedOrigins = (config.frontend_url ?? "")
 	.map((origin) => origin.trim().replace(/\/$/, ""))
 	.filter(Boolean);
 
-app.use(
-	cors({
-		origin: (origin, callback) => {
-			if (
-				!origin ||
-				allowedOrigins.length === 0 ||
-				allowedOrigins.includes(origin.replace(/\/$/, ""))
-			) {
-				callback(null, true);
-			} else {
-				callback(new Error("Not allowed by CORS"));
-			}
-		},
-		credentials: true,
-	}),
-);
+const corsMiddleware = cors({
+	origin: (origin, callback) => {
+		if (
+			!origin ||
+			allowedOrigins.length === 0 ||
+			allowedOrigins.includes(origin.replace(/\/$/, ""))
+		) {
+			callback(null, true);
+		} else {
+			callback(new Error("Not allowed by CORS"));
+		}
+	},
+	credentials: true,
+});
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+	if (req.path.startsWith("/api/v1/webhooks")) {
+		return next();
+	}
+	return corsMiddleware(req, res, next);
+});
 
 const aiRateLimiter = rateLimit({
 	windowMs: 60_000,
@@ -92,7 +101,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
 
-// app.use(globalRateLimiter);
+app.use(globalRateLimiter);
 
 app.get("/", async (_req: Request, res: Response) => {
 	res.status(httpStatus.OK).json({
@@ -101,7 +110,7 @@ app.get("/", async (_req: Request, res: Response) => {
 	});
 });
 
-app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/auth", authRateLimiter, authRoutes);
 app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/categories", categoryRoutes);
 app.use("/api/v1/orders", orderRoutes);
