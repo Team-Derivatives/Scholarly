@@ -1,7 +1,7 @@
 import { toNodeHandler } from "better-auth/node";
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import type { Application, Request, Response } from "express";
+import type { Application, NextFunction, Request, Response } from "express";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
@@ -52,22 +52,27 @@ const allowedOrigins = (config.frontend_url ?? "")
 	.map((origin) => origin.trim().replace(/\/$/, ""))
 	.filter(Boolean);
 
-app.use(
-	cors({
-		origin: (origin, callback) => {
-			if (
-				!origin ||
-				allowedOrigins.length === 0 ||
-				allowedOrigins.includes(origin.replace(/\/$/, ""))
-			) {
-				callback(null, true);
-			} else {
-				callback(new Error("Not allowed by CORS"));
-			}
-		},
-		credentials: true,
-	}),
-);
+const corsMiddleware = cors({
+	origin: (origin, callback) => {
+		if (
+			!origin ||
+			allowedOrigins.length === 0 ||
+			allowedOrigins.includes(origin.replace(/\/$/, ""))
+		) {
+			callback(null, true);
+		} else {
+			callback(new Error("Not allowed by CORS"));
+		}
+	},
+	credentials: true,
+});
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+	if (req.path.startsWith("/api/v1/webhooks")) {
+		return next();
+	}
+	return corsMiddleware(req, res, next);
+});
 
 const aiRateLimiter = rateLimit({
 	windowMs: 60_000,
