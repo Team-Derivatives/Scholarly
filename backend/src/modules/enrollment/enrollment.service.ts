@@ -26,6 +26,50 @@ const toPercentage = (completed: number, total: number): number => {
 	return Math.round((completed / total) * 10000) / 100;
 };
 
+export type StudentCoursePair = {
+	studentId: string;
+	courseId: string;
+};
+
+const toPairKey = (studentId: string, courseId: string): string =>
+	`${studentId}:${courseId}`;
+
+export const getPaidEnrollmentKeys = async (
+	pairs: StudentCoursePair[],
+): Promise<Set<string>> => {
+	const result = new Set<string>();
+	if (pairs.length === 0) {
+		return result;
+	}
+
+	const uniqueMap = new Map<string, StudentCoursePair>();
+	for (const pair of pairs) {
+		uniqueMap.set(toPairKey(pair.studentId, pair.courseId), pair);
+	}
+
+	const uniquePairs = [...uniqueMap.values()];
+	const studentIds = uniquePairs.map((p) => p.studentId);
+	const courseIds = uniquePairs.map((p) => p.courseId);
+
+	const paidRows = await prisma.$queryRaw<{ studentId: string; courseId: string }[]>`
+		SELECT DISTINCT
+			o."studentId" AS "studentId",
+			oi."courseId" AS "courseId"
+		FROM "order_items" oi
+		INNER JOIN "orders" o ON o.id = oi."orderId"
+		INNER JOIN UNNEST(${studentIds}::uuid[], ${courseIds}::uuid[]) AS pairs("studentId", "courseId")
+			ON o."studentId" = pairs."studentId"
+			AND oi."courseId" = pairs."courseId"
+		WHERE o.status = 'PAID'::order_status
+	`;
+
+	for (const row of paidRows) {
+		result.add(toPairKey(row.studentId, row.courseId));
+	}
+
+	return result;
+};
+
 export const getProgressForCourses = async (
 	studentId: string,
 	courseIds: string[],
@@ -233,13 +277,22 @@ const getMyEnrollments = async (
 		},
 	});
 
-	const progressMap = await getProgressForCourses(
-		studentId,
-		enrollments.map((e) => e.courseId),
-	);
+	const [progressMap, paidKeys] = await Promise.all([
+		getProgressForCourses(
+			studentId,
+			enrollments.map((e) => e.courseId),
+		),
+		getPaidEnrollmentKeys(
+			enrollments.map((e) => ({
+				studentId: e.studentId,
+				courseId: e.courseId,
+			})),
+		),
+	]);
 
 	return enrollments.map((enrollment) => ({
 		...enrollment,
+		isPaid: paidKeys.has(toPairKey(enrollment.studentId, enrollment.courseId)),
 		progress: progressMap.get(enrollment.courseId) ?? {
 			completedLessons: 0,
 			totalLessons: 0,
@@ -297,13 +350,22 @@ const getCourseEnrollments = async (
 		prisma.enrollment.count({ where }),
 	]);
 
-	const progressMap = await getProgressForCourseStudents(
-		courseId,
-		enrollments.map((e) => e.studentId),
-	);
+	const [progressMap, paidKeys] = await Promise.all([
+		getProgressForCourseStudents(
+			courseId,
+			enrollments.map((e) => e.studentId),
+		),
+		getPaidEnrollmentKeys(
+			enrollments.map((e) => ({
+				studentId: e.studentId,
+				courseId,
+			})),
+		),
+	]);
 
 	const data = enrollments.map(({ studentId, ...rest }) => ({
 		...rest,
+		isPaid: paidKeys.has(toPairKey(studentId, courseId)),
 		progress: progressMap.get(studentId) ?? {
 			completedLessons: 0,
 			totalLessons: 0,
@@ -329,7 +391,7 @@ const updateEnrollmentStatus = async (
 ) => {
 	const existing = await prisma.enrollment.findUnique({
 		where: { id: enrollmentId },
-		select: { id: true, courseId: true },
+		select: { id: true, courseId: true, studentId: true },
 	});
 
 	if (!existing) {
@@ -337,6 +399,21 @@ const updateEnrollmentStatus = async (
 	}
 
 	await verifyCourseOwnership(existing.courseId, user);
+
+	let isPaid = false;
+	if (payload.status === "CANCELLED") {
+		const paidKeys = await getPaidEnrollmentKeys([
+			{ studentId: existing.studentId, courseId: existing.courseId },
+		]);
+		isPaid = paidKeys.has(toPairKey(existing.studentId, existing.courseId));
+
+		if (isPaid && user.role !== "ADMIN") {
+			throw new AppError(
+				httpStatus.BAD_REQUEST,
+				"Paid enrollments can only be cancelled through an admin refund",
+			);
+		}
+	}
 
 	const updated = await prisma.enrollment.update({
 		where: { id: enrollmentId },
@@ -347,7 +424,13 @@ const updateEnrollmentStatus = async (
 	});
 
 	await invalidateCourseListCache();
-	return updated;
+	return {
+		enrollment: updated,
+		message:
+			payload.status === "CANCELLED" && isPaid
+				? "Enrollment status updated to CANCELLED (note: payment was not refunded)"
+				: "Enrollment status updated successfully",
+	};
 };
 
 const cancelEnrollment = async (enrollmentId: string, user: CourseActor) => {
@@ -367,7 +450,22 @@ const cancelEnrollment = async (enrollmentId: string, user: CourseActor) => {
 	}
 
 	if (existing.status === "CANCELLED") {
-		return existing;
+		return {
+			enrollment: existing,
+			message: "Enrollment cancelled successfully",
+		};
+	}
+
+	const paidKeys = await getPaidEnrollmentKeys([
+		{ studentId: existing.studentId, courseId: existing.courseId },
+	]);
+	const isPaid = paidKeys.has(toPairKey(existing.studentId, existing.courseId));
+
+	if (isPaid && user.role !== "ADMIN") {
+		throw new AppError(
+			httpStatus.BAD_REQUEST,
+			"Paid enrollments can only be cancelled through an admin refund",
+		);
 	}
 
 	const cancelled = await prisma.enrollment.update({
@@ -378,7 +476,12 @@ const cancelEnrollment = async (enrollmentId: string, user: CourseActor) => {
 	});
 
 	await invalidateCourseListCache();
-	return cancelled;
+	return {
+		enrollment: cancelled,
+		message: isPaid
+			? "Enrollment cancelled successfully (note: payment was not refunded)"
+			: "Enrollment cancelled successfully",
+	};
 };
 
 export const EnrollmentService = {

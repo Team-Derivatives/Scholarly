@@ -351,7 +351,9 @@ const listInstructorCourses = async (
 					oi."courseId" AS "courseId",
 					COALESCE(SUM(oi.price), 0)::float8 AS "grossRevenue"
 				FROM "order_items" oi
+				INNER JOIN "orders" o ON o.id = oi."orderId"
 				WHERE oi."courseId" = ANY(${courseIds}::uuid[])
+					AND o.status = 'PAID'::order_status
 					AND EXISTS (
 						SELECT 1 FROM "payments" p
 						WHERE p."orderId" = oi."orderId"

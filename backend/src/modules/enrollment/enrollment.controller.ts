@@ -106,8 +106,8 @@ const updateEnrollmentStatusController = catchAsync(
 
 		sendResponse(res, {
 			statusCode: httpStatus.OK,
-			message: "Enrollment status updated successfully",
-			data: result,
+			message: result.message,
+			data: result.enrollment,
 		});
 	},
 );
@@ -123,8 +123,8 @@ const cancelEnrollmentController = catchAsync(
 
 		sendResponse(res, {
 			statusCode: httpStatus.OK,
-			message: "Enrollment cancelled successfully",
-			data: result,
+			message: result.message,
+			data: result.enrollment,
 		});
 	},
 );
