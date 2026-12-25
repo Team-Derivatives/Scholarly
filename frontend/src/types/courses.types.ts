@@ -70,7 +70,7 @@ export interface PublicCourseDetail extends PublicCourse {
 
 export type PriceTierFilter = "all" | "free" | "paid";
 
-export type PriceRangePreset = "any" | "0-25" | "0-50" | "0-100" | "100+";
+export type PriceRangePreset = "any" | "0-3000" | "0-6000" | "0-12000" | "12000+";
 
 export type CourseSortOption = "newest" | "popular" | "price_asc" | "price_desc";
 

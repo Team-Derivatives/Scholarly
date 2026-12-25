@@ -235,19 +235,19 @@ export function StudioBasicsTab({
                   htmlFor="studio-price"
                   className="text-[12.5px] font-semibold"
                 >
-                  Price (USD)
+                  Price (BDT)
                 </Label>
                 <button
                   type="button"
                   onClick={() => setPrice("0")}
                   className="cursor-pointer rounded-full bg-primary/10 px-2 py-0.5 text-[10.5px] font-semibold text-primary transition-colors hover:bg-primary/15"
                 >
-                  Set Free ($0)
+                  Set Free (৳0)
                 </button>
               </div>
               <div className="relative flex h-11 items-center rounded-[8px] border border-input bg-background px-3 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
                 <span className="mr-2 font-mono text-[11.5px] font-medium text-muted-foreground">
-                  USD
+                  ৳
                 </span>
                 <input
                   id="studio-price"

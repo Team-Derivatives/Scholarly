@@ -6,11 +6,9 @@ import { cn } from "@/lib/utils";
 import { PRICING_TIERS } from "./home.data";
 
 type BillingCycle = "monthly" | "annual";
-type CurrencyCode = "USD" | "BDT";
 
 export function PricingSection() {
   const [billing, setBilling] = useState<BillingCycle>("monthly");
-  const [currency, setCurrency] = useState<CurrencyCode>("USD");
 
   const discountFactor = billing === "annual" ? 0.8 : 1;
 
@@ -62,53 +60,16 @@ export function PricingSection() {
               </button>
             </div>
 
-            <div
-              role="group"
-              aria-label="Display currency"
-              className="flex gap-1 rounded-[8px] border border-border bg-card p-1"
-            >
-              <button
-                type="button"
-                onClick={() => setCurrency("USD")}
-                className={cn(
-                  "cursor-pointer rounded-[6px] px-3 py-1.5 text-[12px] transition-colors",
-                  currency === "USD"
-                    ? "bg-primary font-semibold text-primary-foreground"
-                    : "font-medium text-muted-foreground hover:text-foreground",
-                )}
-              >
-                USD ($)
-              </button>
-              <button
-                type="button"
-                onClick={() => setCurrency("BDT")}
-                className={cn(
-                  "cursor-pointer rounded-[6px] px-3 py-1.5 text-[12px] transition-colors",
-                  currency === "BDT"
-                    ? "bg-primary font-semibold text-primary-foreground"
-                    : "font-medium text-muted-foreground hover:text-foreground",
-                )}
-              >
-                BDT (৳)
-              </button>
-            </div>
           </div>
         </div>
 
         {/* 3-Tier Grid */}
         <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-3">
           {PRICING_TIERS.map((tier) => {
-            const usd = Math.round(tier.monthlyUsd * discountFactor);
             const bdt = Math.round(tier.monthlyBdt * discountFactor);
 
-            const primaryPrice =
-              currency === "USD"
-                ? `$${usd}`
-                : `৳${bdt.toLocaleString("en-US")}`;
-            const secondaryNote =
-              currency === "USD"
-                ? `/ mo  (৳${bdt.toLocaleString("en-US")} / mo)`
-                : `/ mo  ($${usd} / mo)`;
+            const primaryPrice = `৳${bdt.toLocaleString("en-US")}`;
+            const secondaryNote = "/ mo";
 
             return (
               <div

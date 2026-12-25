@@ -225,7 +225,7 @@ export function CoursePreviewSheet({
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="edit-course-price">Price (USD)</Label>
+                    <Label htmlFor="edit-course-price">Price (BDT)</Label>
                     <Input
                       id="edit-course-price"
                       type="number"

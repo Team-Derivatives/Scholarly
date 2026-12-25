@@ -326,7 +326,7 @@ export const FEATURED_COURSES: FeaturedCourse[] = [
     title: "Full-Stack TypeScript with Next.js & Prisma",
     meta: "Dr. Tanvir Ahmed · 28 Lessons · 14.5 hrs",
     featureTag: "AI Tutor Included",
-    price: "$49",
+    price: "৳4,900",
   },
   {
     id: "ai-502",
@@ -337,7 +337,7 @@ export const FEATURED_COURSES: FeaturedCourse[] = [
     title: "Applied Multi-LLM Engineering & RAG Systems",
     meta: "Farhana Rahman · 24 Lessons · 12 hrs",
     featureTag: "AI Tutor Included",
-    price: "$59",
+    price: "৳5,900",
   },
   {
     id: "da-304",
@@ -348,7 +348,7 @@ export const FEATURED_COURSES: FeaturedCourse[] = [
     title: "PostgreSQL & Data Visualization with Recharts",
     meta: "Rafiqul Islam · 18 Lessons · 9.5 hrs",
     featureTag: "AI Tutor Included",
-    price: "$39",
+    price: "৳3,900",
   },
   {
     id: "ux-210",
@@ -359,7 +359,7 @@ export const FEATURED_COURSES: FeaturedCourse[] = [
     title: "Accessible Design Systems with Tailwind & ShadCN",
     meta: "Nadia Chowdhury · 16 Lessons · 8 hrs",
     featureTag: "Free Starter",
-    price: "Free ($0)",
+    price: "Free (৳0)",
     isFree: true,
   },
   {
@@ -371,7 +371,7 @@ export const FEATURED_COURSES: FeaturedCourse[] = [
     title: "Real-Time Architecture with Redis, Socket.io & CI/CD",
     meta: "Mahmudul Hasan · 22 Lessons · 11 hrs",
     featureTag: "AI Tutor Included",
-    price: "$45",
+    price: "৳4,500",
   },
   {
     id: "ts-208",
@@ -382,7 +382,7 @@ export const FEATURED_COURSES: FeaturedCourse[] = [
     title: "Automated Testing & Zod Validation Contracts",
     meta: "Sabrina Karim · 14 Lessons · 6.5 hrs",
     featureTag: "AI Tutor Included",
-    price: "$29",
+    price: "৳2,900",
   },
 ];
 
@@ -523,7 +523,6 @@ export interface PricingTier {
   name: string;
   badge?: string;
   featured?: boolean;
-  monthlyUsd: number;
   monthlyBdt: number;
   description: string;
   features: string[];
@@ -535,7 +534,6 @@ export const PRICING_TIERS: PricingTier[] = [
   {
     id: "free-learner",
     name: "Free Learner",
-    monthlyUsd: 0,
     monthlyBdt: 0,
     description:
       "Everything needed to learn from free courses and build verified proof.",
@@ -553,7 +551,6 @@ export const PRICING_TIERS: PricingTier[] = [
     name: "Pro Instructor",
     badge: "Most Popular",
     featured: true,
-    monthlyUsd: 29,
     monthlyBdt: 2900,
     description:
       "AI authoring, rubric drafts, live attendance, and integrated payouts.",
@@ -569,7 +566,6 @@ export const PRICING_TIERS: PricingTier[] = [
   {
     id: "training-institute",
     name: "Training Institute",
-    monthlyUsd: 99,
     monthlyBdt: 9900,
     description:
       "Multi-instructor workspace, moderation console, and branded credentials.",

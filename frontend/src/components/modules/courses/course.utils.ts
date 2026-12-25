@@ -55,10 +55,10 @@ export function resolvePriceFilters(
 
   const baseMin = tier === "paid" ? 0.01 : undefined;
 
-  if (range === "0-25") return { minPrice: baseMin ?? 0, maxPrice: 25 };
-  if (range === "0-50") return { minPrice: baseMin ?? 0, maxPrice: 50 };
-  if (range === "0-100") return { minPrice: baseMin ?? 0, maxPrice: 100 };
-  if (range === "100+") return { minPrice: 100 };
+  if (range === "0-3000") return { minPrice: baseMin ?? 0, maxPrice: 3000 };
+  if (range === "0-6000") return { minPrice: baseMin ?? 0, maxPrice: 6000 };
+  if (range === "0-12000") return { minPrice: baseMin ?? 0, maxPrice: 12000 };
+  if (range === "12000+") return { minPrice: 12000 };
 
   return baseMin !== undefined ? { minPrice: baseMin } : {};
 }
