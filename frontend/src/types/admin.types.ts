@@ -186,6 +186,13 @@ export interface OrderPayment {
   status: PaymentStatus;
   paidAt?: string | null;
   createdAt?: string;
+  refunds?: Array<{
+    id: string;
+    amount: number | string;
+    reason?: string | null;
+    status?: PaymentStatus | null;
+    refundedAt?: string | null;
+  }>;
 }
 
 export interface OrderItemRecord {
@@ -241,6 +248,12 @@ export interface AdminOrdersQueryParams {
   sortOrder?: "asc" | "desc";
 }
 
+export interface MyOrdersQueryParams {
+  status?: OrderStatus;
+  page?: number;
+  limit?: number;
+}
+
 export interface AdminRefundsQueryParams {
   status?: PaymentStatus;
   page?: number;
@@ -259,6 +272,12 @@ export interface AdminRevenuePoint {
   netRevenue: number;
   refunds: number;
   gmv?: number;
+}
+
+export interface AdminUserGrowthPoint {
+  month: string;
+  activeUsers: number;
+  newUsers?: number;
 }
 
 export interface AdminActivityItem {
@@ -287,6 +306,7 @@ export interface AdminAnalyticsData {
   totalCourses?: number;
   pendingAiEvaluations?: number;
   monthlyTrend?: AdminRevenuePoint[];
+  userGrowthTrend?: AdminUserGrowthPoint[];
   recentActivity?: AdminActivityItem[];
 }
 
