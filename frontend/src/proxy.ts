@@ -29,6 +29,10 @@ export function proxy(request: NextRequest) {
       ? normalizedRole
       : null;
   const isAuthenticated = Boolean(validRole);
+  const hasBetterAuthSession = Boolean(
+    request.cookies.get("better-auth.session_token")?.value ||
+      request.cookies.get("__Secure-better-auth.session_token")?.value,
+  );
 
   const isAuthPage = AUTH_ROUTES.some(
     (page) => pathname === page || pathname.startsWith(`${page}/`),
@@ -47,13 +51,13 @@ export function proxy(request: NextRequest) {
   // 2. Role-based prefix protection
   for (const { prefix, role } of ROLE_PREFIX_MAP) {
     if (pathname.startsWith(prefix)) {
-      if (!isAuthenticated) {
+      if (!isAuthenticated && !hasBetterAuthSession) {
         const loginUrl = new URL("/login", request.url);
         loginUrl.searchParams.set("redirect", `${pathname}${search}`);
         return NextResponse.redirect(loginUrl);
       }
 
-      if (validRole !== role) {
+      if (isAuthenticated && validRole !== role) {
         const properUrl = getRoleDashboardUrl(validRole);
         return NextResponse.redirect(new URL(properUrl, request.url));
       }

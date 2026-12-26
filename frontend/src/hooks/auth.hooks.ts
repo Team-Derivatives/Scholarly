@@ -126,17 +126,15 @@ export const useResendEmailOtp = () => {
 };
 
 export const useGoogleLogin = () => {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (payload: GoogleAuthPayload) => signInWithGoogle(payload),
     onSuccess: (res) => {
-      const token = res?.data?.accessToken;
-      if (token) syncClientAuthCookie(token);
-      if (res?.data?.refreshToken) syncClientRefreshToken(res.data.refreshToken);
-      queryClient.invalidateQueries({ queryKey: ["user"] });
-      toast.success("Signed In with Google", {
-        description: "Welcome to Scholarly.",
+      if (res?.url && typeof window !== "undefined") {
+        window.location.assign(res.url);
+        return;
+      }
+      toast.error("Google Sign-In Failed", {
+        description: "Could not start Google sign-in.",
       });
     },
     onError: (error) => {
@@ -189,7 +187,7 @@ export const useLogout = () => {
     mutationFn: signOut,
     onSettled: () => {
       clearClientAuthCookie();
-      queryClient.removeQueries({ queryKey: ["user"] });
+      queryClient.clear();
       router.replace("/login");
       router.refresh();
     },

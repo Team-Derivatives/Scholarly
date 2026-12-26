@@ -46,6 +46,10 @@ const nextConfig: NextConfig = {
         source: "/api/v1/:path*",
         destination: `${cleanUrl}/api/v1/:path*`,
       },
+      {
+        source: "/auth/:path*",
+        destination: `${cleanUrl}/auth/:path*`,
+      },
     ];
   },
 };

@@ -54,7 +54,8 @@ export interface SignInPayload {
 }
 
 export interface GoogleAuthPayload {
-  idToken: string;
+  callbackURL: string;
+  errorCallbackURL?: string;
 }
 
 export interface ForgotPasswordPayload {
