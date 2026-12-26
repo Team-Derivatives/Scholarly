@@ -5,9 +5,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { getMe } from "@/api/auth.api";
+import { GoogleAuthButton } from "@/components/form/google-auth-button";
 import {
   AuthModeToggle,
   useAuthShowcase,
@@ -28,6 +29,7 @@ import {
   syncClientAuthCookie,
   syncClientRefreshToken,
 } from "@/lib/authUtils";
+import { useAuth } from "@/providers/authProvider";
 import type { UserRole } from "@/types/auth.types";
 import { LoginZodSchema } from "@/validation";
 
@@ -66,10 +68,13 @@ function LoginFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams.get("redirect");
+  const authError = searchParams.get("error");
   const initialEmail = searchParams.get("email") || "";
   const queryClient = useQueryClient();
   const { setPreset } = useAuthShowcase();
+  const { isAuthenticated, role: authRole } = useAuth();
   const { mutate: login, isPending } = useLogin();
+  const errorToastedRef = useRef(false);
 
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -78,6 +83,21 @@ function LoginFormInner() {
   useEffect(() => {
     setPreset("login");
   }, [setPreset]);
+
+  useEffect(() => {
+    if (isAuthenticated && authRole) {
+      router.replace(resolvePostAuthUrl({ userRole: authRole, redirectUrl }));
+    }
+  }, [isAuthenticated, authRole, redirectUrl, router]);
+
+  useEffect(() => {
+    if (authError && !errorToastedRef.current) {
+      errorToastedRef.current = true;
+      toast.error("Google Sign-In Failed", {
+        description: "Authentication could not be completed. Please try again.",
+      });
+    }
+  }, [authError]);
 
   const submitCredentials = (
     email: string,
@@ -311,6 +331,12 @@ function LoginFormInner() {
           )}
         </button>
       </form>
+
+      <GoogleAuthButton
+        redirectUrl={redirectUrl}
+        errorPath="/login"
+        disabled={isPending}
+      />
 
       {/* One-tap demo login buttons for seeded accounts */}
       <div className="mt-4 rounded-[10px] border border-border bg-muted/40 p-3">

@@ -33,6 +33,10 @@ export const getApiBaseUrl = (): string => {
   return clean.endsWith("/api/v1") ? clean : `${clean}/api/v1`;
 };
 
+export const getAuthBaseUrl = (): string => {
+  return `${getApiBaseUrl().replace(/\/api\/v1$/, "")}/auth`;
+};
+
 const rawApiClient = ofetch.create({
   baseURL: getApiBaseUrl(),
   credentials: "include",
@@ -53,7 +57,6 @@ const SKIP_REFRESH_AUTH_PATHS = new Set([
   "/auth/sign-up/email",
   "/auth/verify-otp",
   "/auth/resend-otp",
-  "/auth/google",
   "/auth/forgot-password",
   "/auth/reset-password",
   "/auth/refresh-token",

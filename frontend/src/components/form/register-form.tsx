@@ -4,7 +4,9 @@ import { useForm } from "@tanstack/react-form";
 import { Eye, EyeOff, GraduationCap, Monitor } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { GoogleAuthButton } from "@/components/form/google-auth-button";
 import {
   AuthModeToggle,
   useAuthShowcase,
@@ -47,8 +49,10 @@ const ROLE_OPTIONS: Array<{
 function RegisterFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const authError = searchParams.get("error");
   const { setPreset } = useAuthShowcase();
   const { mutate: register, isPending } = useRegister();
+  const errorToastedRef = useRef(false);
 
   const initialRole: SignupRole =
     searchParams.get("role")?.toUpperCase() === "INSTRUCTOR"
@@ -63,6 +67,15 @@ function RegisterFormInner() {
       selectedRole === "INSTRUCTOR" ? "signup-instructor" : "signup-student",
     );
   }, [selectedRole, setPreset]);
+
+  useEffect(() => {
+    if (authError && !errorToastedRef.current) {
+      errorToastedRef.current = true;
+      toast.error("Google Sign-In Failed", {
+        description: "Authentication could not be completed. Please try again.",
+      });
+    }
+  }, [authError]);
 
   const form = useForm({
     defaultValues: {
@@ -322,6 +335,8 @@ function RegisterFormInner() {
           )}
         </button>
       </form>
+
+      <GoogleAuthButton errorPath="/register" disabled={isPending} />
 
       <p className="mt-4 text-center text-[13px] text-muted-foreground">
         Already have an account?{" "}

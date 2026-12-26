@@ -1,5 +1,9 @@
-import apiClient from "@/lib/apiClient";
-import { getClientRefreshToken } from "@/lib/authUtils";
+import { ofetch } from "ofetch";
+import apiClient, { getAuthBaseUrl } from "@/lib/apiClient";
+import {
+  getClientAuthToken,
+  getClientRefreshToken,
+} from "@/lib/authUtils";
 import type {
   AuthSessionData,
   ForgotPasswordPayload,
@@ -10,14 +14,75 @@ import type {
   SignInPayload,
   SignUpPayload,
   User,
+  UserRole,
   VerifyEmailOtpPayload,
 } from "@/types/auth.types";
 import type { ApiResponse } from "@/types/common.types";
 
+type BetterAuthSessionResponse = {
+  user?: {
+    id: string;
+    name?: string | null;
+    email: string;
+    role?: string | null;
+    image?: string | null;
+    emailVerified?: boolean;
+    createdAt?: string;
+    updatedAt?: string;
+  };
+} | null;
+
+const getBetterAuthSession = async (): Promise<ApiResponse<User> | null> => {
+  try {
+    const res = await ofetch<BetterAuthSessionResponse>(
+      `${getAuthBaseUrl()}/get-session`,
+      {
+        method: "GET",
+        credentials: "include",
+      },
+    );
+    if (!res?.user?.id) return null;
+    const role = (res.user.role?.toUpperCase() || "STUDENT") as UserRole;
+    return {
+      success: true,
+      message: "Session retrieved",
+      data: {
+        id: res.user.id,
+        name: res.user.name || res.user.email,
+        email: res.user.email,
+        role,
+        image: res.user.image ?? null,
+        emailVerified: res.user.emailVerified,
+        provider: "google",
+        createdAt: res.user.createdAt,
+        updatedAt: res.user.updatedAt,
+      },
+    };
+  } catch {
+    return null;
+  }
+};
+
 export const getMe = async (): Promise<ApiResponse<User>> => {
-  return apiClient("/users/me", {
-    method: "GET",
-  });
+  const hasJwt = Boolean(getClientAuthToken() || getClientRefreshToken());
+  if (hasJwt) {
+    try {
+      return await apiClient<ApiResponse<User>>("/users/me", {
+        method: "GET",
+      });
+    } catch (error) {
+      const sessionUser = await getBetterAuthSession();
+      if (sessionUser) return sessionUser;
+      throw error;
+    }
+  }
+
+  const sessionUser = await getBetterAuthSession();
+  if (sessionUser) return sessionUser;
+
+  const err = new Error("Not authenticated") as Error & { status?: number };
+  err.status = 401;
+  throw err;
 };
 
 export const signUpWithEmail = async (
@@ -57,11 +122,31 @@ export const signInWithEmail = async (
 };
 
 export const signOut = async (): Promise<ApiResponse<null>> => {
-  const token = getClientRefreshToken();
-  return apiClient("/auth/sign-out", {
+  const accessToken = getClientAuthToken();
+  const refreshTokenValue = getClientRefreshToken();
+
+  await ofetch(`${getAuthBaseUrl()}/sign-out`, {
     method: "POST",
-    body: token ? { refreshToken: token } : undefined,
-  });
+    credentials: "include",
+    body: {},
+  }).catch(() => null);
+
+  if (accessToken || refreshTokenValue) {
+    return apiClient<ApiResponse<null>>("/auth/sign-out", {
+      method: "POST",
+      body: refreshTokenValue ? { refreshToken: refreshTokenValue } : undefined,
+    }).catch(() => ({
+      success: true,
+      message: "Signed out",
+      data: null,
+    }));
+  }
+
+  return {
+    success: true,
+    message: "Signed out",
+    data: null,
+  };
 };
 
 export const refreshToken = async (
@@ -75,11 +160,21 @@ export const refreshToken = async (
 
 export const signInWithGoogle = async (
   payload: GoogleAuthPayload,
-): Promise<ApiResponse<AuthSessionData>> => {
-  return apiClient("/auth/google", {
-    method: "POST",
-    body: payload,
-  });
+): Promise<{ url?: string; redirect?: boolean }> => {
+  return ofetch<{ url?: string; redirect?: boolean }>(
+    `${getAuthBaseUrl()}/sign-in/social`,
+    {
+      method: "POST",
+      credentials: "include",
+      body: {
+        provider: "google",
+        callbackURL: payload.callbackURL,
+        ...(payload.errorCallbackURL
+          ? { errorCallbackURL: payload.errorCallbackURL }
+          : {}),
+      },
+    },
+  );
 };
 
 export const forgotPassword = async (
