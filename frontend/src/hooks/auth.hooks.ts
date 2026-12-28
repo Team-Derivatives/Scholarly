@@ -179,16 +179,29 @@ export const useResetPassword = () => {
   });
 };
 
+export interface LogoutOptions {
+  redirectTo?: string | null;
+}
+
 export const useLogout = () => {
   const queryClient = useQueryClient();
   const router = useRouter();
 
-  return useMutation({
-    mutationFn: signOut,
-    onSettled: () => {
+  return useMutation<
+    Awaited<ReturnType<typeof signOut>>,
+    Error,
+    LogoutOptions | undefined
+  >({
+    mutationFn: () => signOut(),
+    onSettled: (_data, _error, options) => {
       clearClientAuthCookie();
       queryClient.clear();
-      router.replace("/login");
+      queryClient.setQueryData(["user"], null);
+      const redirectTo =
+        options && "redirectTo" in options ? options.redirectTo : "/login";
+      if (redirectTo) {
+        router.replace(redirectTo);
+      }
       router.refresh();
     },
     onSuccess: () => {

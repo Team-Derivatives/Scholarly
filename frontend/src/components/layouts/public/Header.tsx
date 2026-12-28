@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, LogOut, Menu, Monitor, Settings, X } from "lucide-react";
 import { motion } from "motion/react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -20,9 +21,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { usePublicCategories } from "@/hooks/courses.hooks";
+import { getInitials } from "@/lib/adminUtils";
 import { getRoleDashboardUrl } from "@/lib/authUtils";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/authProvider";
+import type { UserRole } from "@/types/auth.types";
 
 const NAV_ITEMS = [
   { label: "Features", homeHref: "#features", awayHref: "/#features" },
@@ -31,9 +34,27 @@ const NAV_ITEMS = [
   { label: "About", homeHref: "#about", awayHref: "/about-us" },
 ] as const;
 
+const ROLE_BADGE_CONFIG: Record<
+  UserRole,
+  { label: string; className: string }
+> = {
+  ADMIN: {
+    label: "Admin",
+    className: "bg-accent text-accent-foreground",
+  },
+  INSTRUCTOR: {
+    label: "Instructor",
+    className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  },
+  STUDENT: {
+    label: "Student",
+    className: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  },
+};
+
 export function Header() {
   const pathname = usePathname();
-  const { isAuthenticated, role } = useAuth();
+  const { isAuthenticated, role, user, logout, logoutPending } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const categoriesQuery = usePublicCategories();
@@ -49,6 +70,15 @@ export function Header() {
   const isHome = pathname === "/";
   const isCoursesActive = pathname.startsWith("/courses");
   const dashboardUrl = getRoleDashboardUrl(role);
+  const settingsUrl = `${dashboardUrl}/settings`;
+  const sessionsUrl = `${dashboardUrl}/sessions`;
+  const roleBadge = role ? ROLE_BADGE_CONFIG[role] : null;
+  const displayName = user?.name || roleBadge?.label || "Account";
+
+  const handlePublicLogout = () => {
+    setMobileOpen(false);
+    logout({ redirectTo: null });
+  };
 
   return (
     <header className="sticky top-0 z-40 h-[76px] w-full border-b border-border/60 bg-background/95 backdrop-blur-xs">
@@ -153,6 +183,84 @@ export function Header() {
               >
                 Dashboard →
               </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label="Open account menu"
+                  className="hidden cursor-pointer items-center gap-1.5 rounded-full border border-border/80 bg-card p-1 pr-2 transition-colors outline-none hover:border-primary/40 hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 sm:inline-flex"
+                >
+                  {user?.image ? (
+                    <Image
+                      src={user.image}
+                      alt={displayName}
+                      width={32}
+                      height={32}
+                      unoptimized
+                      className="size-8 shrink-0 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent font-heading text-[11.5px] font-bold text-accent-foreground">
+                      {getInitials(user?.name)}
+                    </span>
+                  )}
+                  <ChevronDown
+                    className="size-3.5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  sideOffset={10}
+                  className="w-60 p-1.5"
+                >
+                  <div className="px-2.5 py-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-[13px] font-semibold text-foreground">
+                        {displayName}
+                      </p>
+                      {roleBadge ? (
+                        <span
+                          className={cn(
+                            "shrink-0 rounded-[6px] px-[7px] py-[3px] font-mono text-[10px] leading-none font-bold",
+                            roleBadge.className,
+                          )}
+                        >
+                          {roleBadge.label}
+                        </span>
+                      ) : null}
+                    </div>
+                    {user?.email ? (
+                      <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
+                        {user.email}
+                      </p>
+                    ) : null}
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    render={<Link href={settingsUrl} />}
+                    className="cursor-pointer gap-2 px-2.5 py-2"
+                  >
+                    <Settings className="size-4" />
+                    <span>Profile &amp; Settings</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    render={<Link href={sessionsUrl} />}
+                    className="cursor-pointer gap-2 px-2.5 py-2"
+                  >
+                    <Monitor className="size-4" />
+                    <span>Active Sessions</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={logoutPending}
+                    onClick={handlePublicLogout}
+                    className="cursor-pointer gap-2 px-2.5 py-2"
+                  >
+                    <LogOut className="size-4" />
+                    <span>{logoutPending ? "Signing out..." : "Sign Out"}</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           ) : (
             <div className="hidden items-center gap-5 sm:flex">
@@ -235,14 +343,80 @@ export function Header() {
             ))}
             <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3 sm:hidden">
               {isAuthenticated ? (
-                <Button
-                  render={<Link href={dashboardUrl} />}
-                  nativeButton={false}
-                  onClick={() => setMobileOpen(false)}
-                  className="w-full rounded-[4px] bg-primary text-[13px] font-semibold text-primary-foreground"
-                >
-                  Dashboard →
-                </Button>
+                <>
+                  <div className="flex items-center gap-2.5 rounded-[8px] border border-border bg-card p-2.5">
+                    {user?.image ? (
+                      <Image
+                        src={user.image}
+                        alt={displayName}
+                        width={36}
+                        height={36}
+                        unoptimized
+                        className="size-9 shrink-0 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-heading text-[12px] font-bold text-accent-foreground">
+                        {getInitials(user?.name)}
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate text-[13px] font-semibold text-foreground">
+                          {displayName}
+                        </p>
+                        {roleBadge ? (
+                          <span
+                            className={cn(
+                              "shrink-0 rounded-[6px] px-[7px] py-[3px] font-mono text-[10px] leading-none font-bold",
+                              roleBadge.className,
+                            )}
+                          >
+                            {roleBadge.label}
+                          </span>
+                        ) : null}
+                      </div>
+                      {user?.email ? (
+                        <p className="truncate text-[11.5px] text-muted-foreground">
+                          {user.email}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                  <Button
+                    render={<Link href={dashboardUrl} />}
+                    nativeButton={false}
+                    onClick={() => setMobileOpen(false)}
+                    className="w-full rounded-[4px] bg-primary text-[13px] font-semibold text-primary-foreground"
+                  >
+                    Dashboard →
+                  </Button>
+                  <Link
+                    href={settingsUrl}
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2 rounded-[6px] px-2 py-1.5 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
+                  >
+                    <Settings className="size-4 text-muted-foreground" />
+                    <span>Profile &amp; Settings</span>
+                  </Link>
+                  <Link
+                    href={sessionsUrl}
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2 rounded-[6px] px-2 py-1.5 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
+                  >
+                    <Monitor className="size-4 text-muted-foreground" />
+                    <span>Active Sessions</span>
+                  </Link>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={logoutPending}
+                    onClick={handlePublicLogout}
+                    className="w-full gap-2 rounded-[4px] border-destructive/30 text-[13px] font-medium text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    <LogOut className="size-4" />
+                    <span>{logoutPending ? "Signing out..." : "Sign Out"}</span>
+                  </Button>
+                </>
               ) : (
                 <>
                   <Button
