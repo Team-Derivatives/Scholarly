@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, type ReactNode, useContext } from "react";
-import { useGetME, useLogout } from "@/hooks/auth.hooks";
+import { type LogoutOptions, useGetME, useLogout } from "@/hooks/auth.hooks";
 import type { User, UserRole } from "@/types/auth.types";
 
 interface AuthContextType {
@@ -11,7 +11,7 @@ interface AuthContextType {
   isLoading: boolean;
   isError: boolean;
   refetch: () => void;
-  logout: () => void;
+  logout: (options?: LogoutOptions) => void;
   logoutPending: boolean;
 }
 
@@ -26,8 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isAuthenticated = Boolean(user);
   const isAuthLoading = isLoading || (isFetching && !user);
 
-  const logout = () => {
-    logoutMutate();
+  const logout = (options?: LogoutOptions) => {
+    logoutMutate(options);
   };
 
   return (
